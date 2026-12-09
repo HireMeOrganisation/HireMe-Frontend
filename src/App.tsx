@@ -1,0 +1,85 @@
+import {
+  Container,
+  createTheme,
+  CssBaseline,
+  ThemeProvider,
+} from "@mui/material";
+import Navbar from "./components/Navbar.tsx";
+import { darkTheme, lightTheme } from "./themes.ts";
+import { Route, Routes } from "react-router";
+import Home from "./pages/Home.tsx";
+import Login from "./pages/Login.tsx";
+import useUserStoreShallow from "./stores/userState.ts";
+import usePageStoreShallow from "./stores/pageState.ts";
+import Dashboard from "./pages/Dashboard.tsx";
+import Settings from "./pages/Settings.tsx";
+import { LoadingScreen } from "./components/LoadingScreen.tsx";
+import { showLoadingScreenWhen } from "./helpers/loadingScreenHelper.ts";
+import { useEffect, useState } from "react";
+
+const theme = createTheme({
+  colorSchemes: {
+    light: lightTheme,
+    dark: darkTheme,
+  },
+});
+
+function App() {
+  const [initLoad, setInitLoad] = useState<boolean>(false);
+
+  const [fetchLoginData, isLoggedIn] = useUserStoreShallow((state) => [
+    state.fetchLoginData,
+    state.isLoggedIn,
+  ]);
+  const [
+    fetchPublicSettings,
+    loadingScreenHolders,
+    addLoadingScreenHolder,
+    removeLoadingScreenHolder,
+  ] = usePageStoreShallow((state) => [
+    state.fetchPublicSettings,
+    state.loadingScreenHolders,
+    state.addLoadingScreenHolder,
+    state.removeLoadingScreenHolder,
+  ]);
+
+  useEffect(() => {
+    showLoadingScreenWhen("loadMain", async () => {
+      await Promise.all([fetchPublicSettings(), fetchLoginData()]);
+      setInitLoad(true);
+    });
+  }, [fetchPublicSettings, fetchLoginData]);
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline enableColorScheme={true} />
+      <Container
+        sx={{ minWidth: "100%", maxWidth: "100%", width: "100%" }}
+        disableGutters={true}
+      >
+        <Navbar showProfile={initLoad}/>
+        <Container
+          className={"animate__animated animate__fadeIn"}
+          sx={{
+            minWidth: "95%",
+            maxWidth: "95%",
+            width: "95%",
+            py: 2,
+            mt: 2,
+          }}
+          disableGutters={true}
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            {!isLoggedIn && <Route path="/login" element={<Login />} />}
+            {isLoggedIn && <Route path="/dashboard" element={<Dashboard />} />}
+            {isLoggedIn && <Route path="/settings" element={<Settings />} />}
+          </Routes>
+        </Container>
+        {loadingScreenHolders.length > 0 && <LoadingScreen />}
+      </Container>
+    </ThemeProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,314 @@
+import {
+  Alert,
+  Avatar,
+  Button,
+  Checkbox,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  Grid,
+  Input,
+  InputLabel,
+  Paper,
+  Stack,
+  Typography,
+} from "@mui/material";
+import * as React from "react";
+import { postAuthUpdateCredentials, postAvatarSetUserAvatar } from "../api";
+import CenterGrid from "../components/CenterGrid";
+import useUserStoreShallow, { useUserStore } from "../stores/userState.ts";
+import AvatarCropper, {
+  type AvatarCropperHandle,
+} from "../components/AvatarCropper";
+import showLoadingScreenWhenAsync from "../helpers/loadingScreenHelper.ts";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const Settings = () => {
+  const [avatar, username, email, fetchLoginData, login] = useUserStoreShallow(
+    (state) => [
+      state.avatar,
+      state.username,
+      state.email,
+      state.fetchLoginData,
+      state.login
+    ],
+  );
+  const [newAvatar, setNewAvatar] = React.useState<File | null>(null);
+  const [alertMessage, setAlertMessage] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(
+    null,
+  );
+  const [usernameField, setUsernameField] = React.useState<string>(
+    username || "",
+  );
+  const [emailField, setEmailField] = React.useState<string>(email || "");
+  const [oldPassword, setOldPassword] = React.useState<string>("");
+  const [newPassword, setNewPassword] = React.useState<string>("");
+  const [confirmPassword, setConfirmPassword] = React.useState<string>("");
+  const [enablePasswordChange, setEnablePasswordChange] =
+    React.useState<boolean>(false);
+
+  const cropperRef = React.useRef<AvatarCropperHandle>(null);
+
+  const handleAvatarUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files[0]) {
+      setNewAvatar(event.target.files[0]);
+    }
+  };
+
+  const handleSave = async () => {
+    setAlertMessage(null);
+    setSuccessMessage(null);
+    const username = usernameField.trim();
+    const emailValue = emailField.trim();
+    if (username.length < 3) {
+      setAlertMessage("Username must be at least 3 characters");
+      return;
+    }
+    if (!EMAIL_REGEX.test(emailValue)) {
+      setAlertMessage("Enter a valid email address");
+      return;
+    }
+    if (!oldPassword) {
+      setAlertMessage("Please enter your current password.");
+      return;
+    }
+    if (enablePasswordChange) {
+      if (newPassword.length < 8) {
+        setAlertMessage("Password must be at least 8 characters");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setAlertMessage("Passwords do not match");
+        return;
+      }
+    }
+
+    await showLoadingScreenWhenAsync("saveCredentials", async () => {
+      const { data, error } = await postAuthUpdateCredentials({
+        body: {
+          username,
+          email: emailValue,
+          password: oldPassword,
+          newPassword: enablePasswordChange ? newPassword : null,
+        },
+      });
+      if (error) {
+        setAlertMessage(
+          (error as { detail?: string | null }).detail ||
+            "Failed to update settings. Please try again.",
+        );
+        return;
+      }
+      if (!data?.success) {
+        setAlertMessage(
+          data?.resultMessage || "Failed to update settings. Please try again.",
+        );
+        return;
+      }
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setEnablePasswordChange(false);
+      if (data.newToken) {
+        login(data.newToken);
+      } else {
+        await fetchLoginData();
+      }
+      setSuccessMessage(data.resultMessage || "Settings updated successfully.");
+    });
+  };
+
+  const handleSaveAvatar = async () => {
+    await showLoadingScreenWhenAsync("saveAvatar", async () => {
+      const blob = await cropperRef.current?.getCroppedBlob();
+      if (!blob) return;
+      const { error } = await postAvatarSetUserAvatar({
+        body: {
+          avatarFile: new File([blob], "avatar.png", { type: "image/png" }),
+        },
+      });
+      if (!error) {
+        setNewAvatar(null);
+        await fetchLoginData();
+        window.location.reload();
+      } else {
+        setAlertMessage("Failed to save avatar. Please try again.");
+      }
+    });
+  };
+
+  const cancelAvatarChange = () => {
+    setNewAvatar(null);
+  };
+
+  return (
+    <Grid container spacing={1}>
+      <CenterGrid>
+        <Paper
+          sx={{
+            pt: 2,
+            pb: 2,
+            width: "66%",
+            alignItems: "center",
+            display: "flex",
+            justifyContent: "center",
+          }}
+          elevation={3}
+        >
+          <Grid size={12}>
+            <Stack spacing={2} sx={{ px: 4, py: 2 }}>
+              <Typography
+                variant="h4"
+                component="h4"
+                sx={{ textAlign: "center" }}
+              >
+                Settings
+              </Typography>
+              {alertMessage && <Alert severity="error">{alertMessage}</Alert>}
+              {successMessage && (
+                <Alert severity="success">{successMessage}</Alert>
+              )}
+              <Grid container spacing={4}>
+                <Grid size={6}>
+                  <Stack spacing={2}>
+                    <Stack spacing={1}>
+                      {(newAvatar && (
+                        <AvatarCropper ref={cropperRef} image={newAvatar} />
+                      )) || (
+                        <Avatar
+                          alt={username || ""}
+                          src={avatar || ""}
+                          variant="rounded"
+                          sx={{
+                            width: 200,
+                            height: 200,
+                            mx: "auto",
+                            alignSelf: "center",
+                          }}
+                        />
+                      )}
+                      <Typography
+                        variant="caption"
+                        component="h6"
+                        sx={{ textAlign: "center" }}
+                      >
+                        {newAvatar ? "New Avatar Preview" : "Current Avatar"}
+                      </Typography>
+                    </Stack>
+                    <Stack spacing={1}>
+                      <Typography variant="subtitle1" component="p">
+                        Upload a new avatar:
+                      </Typography>
+                      <FormControl>
+                        <Input
+                          id="avatar-upload"
+                          type="file"
+                          onChange={handleAvatarUpload}
+                        />
+                        <FormHelperText>Max size: 12MB.</FormHelperText>
+                      </FormControl>
+                    </Stack>
+                    {newAvatar && (
+                      <>
+                        <Divider />
+                        <Button
+                          variant="contained"
+                          color="primary"
+                          onClick={handleSaveAvatar}
+                        >
+                          Update Avatar
+                        </Button>
+                        <Button
+                          variant="contained"
+                          color="error"
+                          onClick={cancelAvatarChange}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    )}
+                  </Stack>
+                </Grid>
+                <Grid size={6}>
+                  <Stack spacing={2}>
+                    <FormControl>
+                      <InputLabel htmlFor="username">Username</InputLabel>
+                      <Input
+                        id="username"
+                        value={usernameField}
+                        onChange={(e) => setUsernameField(e.target.value)}
+                      />
+                    </FormControl>
+                    <FormControl>
+                      <InputLabel htmlFor="email">Email</InputLabel>
+                      <Input
+                        id="email"
+                        value={emailField}
+                        onChange={(e) => setEmailField(e.target.value)}
+                      />
+                    </FormControl>
+                    <FormControl>
+                      <InputLabel htmlFor="password">{enablePasswordChange ?  "Old Password" : "Current Password"}</InputLabel>
+                      <Input
+                        id="password"
+                        type="password"
+                        value={oldPassword}
+                        onChange={(e) => setOldPassword(e.target.value)}
+                      />
+                    </FormControl>
+                    <FormControl>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={enablePasswordChange}
+                            onChange={(e) => setEnablePasswordChange(e.target.checked)}
+                          />
+                        }
+                        label="Change Password"
+                      />
+                    </FormControl>
+                    {enablePasswordChange && (
+                      <>
+                        <FormControl>
+                          <InputLabel htmlFor="new-password">New Password</InputLabel>
+                          <Input
+                            id="new-password"
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                          />
+                        </FormControl>
+                        <FormControl>
+                          <InputLabel htmlFor="confirm-new-password">Confirm New Password</InputLabel>
+                          <Input
+                            id="confirm-new-password"
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                          />
+                        </FormControl>
+                      </>
+                    )}
+                    <Divider />
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      onClick={handleSave}
+                    >
+                      Save Settings
+                    </Button>
+                  </Stack>
+                </Grid>
+              </Grid>
+            </Stack>
+          </Grid>
+        </Paper>
+      </CenterGrid>
+    </Grid>
+  );
+};
+
+export default Settings;
