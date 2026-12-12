@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses } from './types.gen';
+import type { GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthRegisterData, PostAuthRegisterErrors, PostAuthRegisterResponses, PostAuthRequestPasswordResetData, PostAuthRequestPasswordResetErrors, PostAuthRequestPasswordResetResponses, PostAuthResetPasswordData, PostAuthResetPasswordErrors, PostAuthResetPasswordResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -28,6 +28,16 @@ export const postAuthLogin = <ThrowOnError extends boolean = false>(options?: Op
     }
 });
 
+export const postAuthRegister = <ThrowOnError extends boolean = false>(options?: Options<PostAuthRegisterData, ThrowOnError>): RequestResult<PostAuthRegisterResponses, PostAuthRegisterErrors, ThrowOnError> => (options?.client ?? client).post<PostAuthRegisterResponses, PostAuthRegisterErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Auth/Register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
 export const getAuthInfo = <ThrowOnError extends boolean = false>(options?: Options<GetAuthInfoData, ThrowOnError>): RequestResult<GetAuthInfoResponses, GetAuthInfoErrors, ThrowOnError> => (options?.client ?? client).get<GetAuthInfoResponses, GetAuthInfoErrors, ThrowOnError>({
     responseType: 'json',
     url: '/Auth/Info',
@@ -43,6 +53,26 @@ export const getAuthGetPublicSettings = <ThrowOnError extends boolean = false>(o
 export const postAuthUpdateCredentials = <ThrowOnError extends boolean = false>(options?: Options<PostAuthUpdateCredentialsData, ThrowOnError>): RequestResult<PostAuthUpdateCredentialsResponses, PostAuthUpdateCredentialsErrors, ThrowOnError> => (options?.client ?? client).post<PostAuthUpdateCredentialsResponses, PostAuthUpdateCredentialsErrors, ThrowOnError>({
     responseType: 'json',
     url: '/Auth/UpdateCredentials',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAuthRequestPasswordReset = <ThrowOnError extends boolean = false>(options?: Options<PostAuthRequestPasswordResetData, ThrowOnError>): RequestResult<PostAuthRequestPasswordResetResponses, PostAuthRequestPasswordResetErrors, ThrowOnError> => (options?.client ?? client).post<PostAuthRequestPasswordResetResponses, PostAuthRequestPasswordResetErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Auth/RequestPasswordReset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAuthResetPassword = <ThrowOnError extends boolean = false>(options?: Options<PostAuthResetPasswordData, ThrowOnError>): RequestResult<PostAuthResetPasswordResponses, PostAuthResetPasswordErrors, ThrowOnError> => (options?.client ?? client).post<PostAuthResetPasswordResponses, PostAuthResetPasswordErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Auth/ResetPassword',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -26,6 +26,34 @@ export type PublicSettingsResponse = {
     enablePasswordReset?: boolean;
 };
 
+export type RegisterRequest = {
+    username?: string | null;
+    email?: string | null;
+    password?: string | null;
+    turnstileToken?: string | null;
+};
+
+export type RequestPasswordResetRequest = {
+    email?: string | null;
+    turnstileToken?: string | null;
+};
+
+export type RequestPasswordResetResponse = {
+    success?: boolean;
+    message?: string | null;
+};
+
+export type ResetPasswordRequest = {
+    email?: string | null;
+    token?: string | null;
+    newPassword?: string | null;
+};
+
+export type ResetPasswordResponse = {
+    success?: boolean;
+    message?: string | null;
+};
+
 export type UpdateCredentialsRequest = {
     username?: string | null;
     email?: string | null;
@@ -85,6 +113,35 @@ export type PostAuthLoginResponses = {
 
 export type PostAuthLoginResponse = PostAuthLoginResponses[keyof PostAuthLoginResponses];
 
+export type PostAuthRegisterData = {
+    body?: RegisterRequest;
+    path?: never;
+    query?: never;
+    url: '/Auth/Register';
+};
+
+export type PostAuthRegisterErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostAuthRegisterError = PostAuthRegisterErrors[keyof PostAuthRegisterErrors];
+
+export type PostAuthRegisterResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type PostAuthRegisterResponse = PostAuthRegisterResponses[keyof PostAuthRegisterResponses];
+
 export type GetAuthInfoData = {
     body?: never;
     path?: never;
@@ -135,9 +192,9 @@ export type PostAuthUpdateCredentialsData = {
 
 export type PostAuthUpdateCredentialsErrors = {
     /**
-     * Unauthorized
+     * Bad Request
      */
-    401: ProblemDetails;
+    400: ProblemDetails;
 };
 
 export type PostAuthUpdateCredentialsError = PostAuthUpdateCredentialsErrors[keyof PostAuthUpdateCredentialsErrors];
@@ -150,6 +207,56 @@ export type PostAuthUpdateCredentialsResponses = {
 };
 
 export type PostAuthUpdateCredentialsResponse = PostAuthUpdateCredentialsResponses[keyof PostAuthUpdateCredentialsResponses];
+
+export type PostAuthRequestPasswordResetData = {
+    body?: RequestPasswordResetRequest;
+    path?: never;
+    query?: never;
+    url: '/Auth/RequestPasswordReset';
+};
+
+export type PostAuthRequestPasswordResetErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAuthRequestPasswordResetError = PostAuthRequestPasswordResetErrors[keyof PostAuthRequestPasswordResetErrors];
+
+export type PostAuthRequestPasswordResetResponses = {
+    /**
+     * OK
+     */
+    200: RequestPasswordResetResponse;
+};
+
+export type PostAuthRequestPasswordResetResponse = PostAuthRequestPasswordResetResponses[keyof PostAuthRequestPasswordResetResponses];
+
+export type PostAuthResetPasswordData = {
+    body?: ResetPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/Auth/ResetPassword';
+};
+
+export type PostAuthResetPasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAuthResetPasswordError = PostAuthResetPasswordErrors[keyof PostAuthResetPasswordErrors];
+
+export type PostAuthResetPasswordResponses = {
+    /**
+     * OK
+     */
+    200: ResetPasswordResponse;
+};
+
+export type PostAuthResetPasswordResponse = PostAuthResetPasswordResponses[keyof PostAuthResetPasswordResponses];
 
 export type GetAvatarByUserIdData = {
     body?: never;
