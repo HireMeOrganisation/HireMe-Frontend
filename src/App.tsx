@@ -6,7 +6,7 @@ import {
 } from "@mui/material";
 import Navbar from "./components/Navbar.tsx";
 import { darkTheme, lightTheme } from "./themes.ts";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import Home from "./pages/Home.tsx";
 import Login from "./pages/Login.tsx";
 import useUserStoreShallow from "./stores/userState.ts";
@@ -16,6 +16,7 @@ import Settings from "./pages/Settings.tsx";
 import { LoadingScreen } from "./components/LoadingScreen.tsx";
 import { showLoadingScreenWhen } from "./helpers/loadingScreenHelper.ts";
 import { useEffect, useState } from "react";
+import ResetPassword from "./pages/ResetPassword.tsx";
 
 const theme = createTheme({
   colorSchemes: {
@@ -31,22 +32,22 @@ function App() {
     state.fetchLoginData,
     state.isLoggedIn,
   ]);
-  const [
-    fetchPublicSettings,
-    loadingScreenHolders,
-    addLoadingScreenHolder,
-    removeLoadingScreenHolder,
-  ] = usePageStoreShallow((state) => [
-    state.fetchPublicSettings,
-    state.loadingScreenHolders,
-    state.addLoadingScreenHolder,
-    state.removeLoadingScreenHolder,
-  ]);
+  const [fetchPublicSettings, loadingScreenHolders] = usePageStoreShallow(
+    (state) => [
+      state.fetchPublicSettings,
+      state.loadingScreenHolders,
+      state.addLoadingScreenHolder,
+      state.removeLoadingScreenHolder,
+    ],
+  );
 
   useEffect(() => {
     showLoadingScreenWhen("loadMain", async () => {
-      await Promise.all([fetchPublicSettings(), fetchLoginData()]);
-      setInitLoad(true);
+      try {
+        await Promise.all([fetchPublicSettings(), fetchLoginData()]);
+      } finally {
+        setInitLoad(true);
+      }
     });
   }, [fetchPublicSettings, fetchLoginData]);
 
@@ -57,7 +58,7 @@ function App() {
         sx={{ minWidth: "100%", maxWidth: "100%", width: "100%" }}
         disableGutters={true}
       >
-        <Navbar showProfile={initLoad}/>
+        <Navbar showProfile={initLoad} />
         <Container
           className={"animate__animated animate__fadeIn"}
           sx={{
@@ -69,12 +70,29 @@ function App() {
           }}
           disableGutters={true}
         >
-          <Routes>
-            <Route path="/" element={<Home />} />
-            {!isLoggedIn && <Route path="/login" element={<Login />} />}
-            {isLoggedIn && <Route path="/dashboard" element={<Dashboard />} />}
-            {isLoggedIn && <Route path="/settings" element={<Settings />} />}
-          </Routes>
+          {initLoad && (
+            <Routes>
+              <Route path="/" element={<Home />} />
+              {!isLoggedIn && (
+                <>
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                </>
+              )}
+              {isLoggedIn && (
+                <>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/settings" element={<Settings />} />
+                </>
+              )}
+              <Route
+                path="*"
+                element={
+                  <Navigate to={isLoggedIn ? "/dashboard" : "/login"} replace />
+                }
+              />
+            </Routes>
+          )}
         </Container>
         {loadingScreenHolders.length > 0 && <LoadingScreen />}
       </Container>

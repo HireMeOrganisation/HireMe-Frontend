@@ -366,6 +366,14 @@ export const Login = () => {
                     Reset it here
                   </a>
                 </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ textAlign: "center" }}
+                  hidden={!enablePasswordReset}
+                >
+                  Already got the reset token?{" "}
+                  <a href="/reset-password">Go here</a>
+                </Typography>
                 <Divider />
                 <Button
                   type="submit"
@@ -616,7 +624,11 @@ export const Login = () => {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeForgotPasswordDialog} color="error" variant="contained">
+          <Button
+            onClick={closeForgotPasswordDialog}
+            color="error"
+            variant="contained"
+          >
             {resetSuccess ? "Close" : "Cancel"}
           </Button>
           {!resetSuccess && (
