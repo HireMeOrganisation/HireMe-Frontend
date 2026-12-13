@@ -4,6 +4,10 @@ export type ClientOptions = {
     baseURL: 'http://localhost:5176' | (string & {});
 };
 
+export type AddSpaceModRequest = {
+    usernameOrEmail?: string | null;
+};
+
 export type AiConnectionTestResult = {
     success?: boolean;
     message?: string | null;
@@ -71,9 +75,38 @@ export type AuthConfigDto = {
     enablePasswordReset?: boolean;
 };
 
+export type CertificationItem = {
+    name?: string | null;
+    issuer?: string | null;
+    date?: string | null;
+};
+
 export type ChangePasswordRequest = {
     userId?: string;
     newPassword?: string | null;
+};
+
+export type CreateCvApplicationRequest = {
+    employerName?: string | null;
+    jobTitle?: string | null;
+    jobUrl?: string | null;
+    location?: string | null;
+    salaryRange?: string | null;
+    contactPerson?: string | null;
+    contactEmail?: string | null;
+    jobDescription?: string | null;
+    employerNotes?: string | null;
+    status?: CvApplicationStatus;
+    appliedAt?: string | null;
+};
+
+export type CreateSpaceRequest = {
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
+    headline?: string | null;
+    aiStyleGuidance?: string | null;
 };
 
 export type CreateUserRequest = {
@@ -84,9 +117,43 @@ export type CreateUserRequest = {
     isOp?: boolean;
 };
 
+export type CvApplicationDto = {
+    id?: string;
+    spaceId?: string;
+    employerName?: string | null;
+    jobTitle?: string | null;
+    jobUrl?: string | null;
+    location?: string | null;
+    salaryRange?: string | null;
+    contactPerson?: string | null;
+    contactEmail?: string | null;
+    jobDescription?: string | null;
+    employerNotes?: string | null;
+    status?: CvApplicationStatus;
+    appliedAt?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+};
+
+export type CvApplicationStatus = 'Draft' | 'Ready' | 'Applied' | 'Interviewing' | 'Offer' | 'Rejected' | 'Ghosted' | 'Archived';
+
+export type EducationItem = {
+    institution?: string | null;
+    degree?: string | null;
+    fieldOfStudy?: string | null;
+    startDate?: string | null;
+    endDate?: string | null;
+    details?: string | null;
+};
+
 export type HangfireSessionResponse = {
     dashboardUrl?: string | null;
     expiresAtUtc?: string;
+};
+
+export type LanguageItem = {
+    name?: string | null;
+    proficiency?: string | null;
 };
 
 export type LoginRequest = {
@@ -102,6 +169,13 @@ export type ProblemDetails = {
     detail?: string | null;
     instance?: string | null;
     [key: string]: unknown;
+};
+
+export type ProjectItem = {
+    name?: string | null;
+    url?: string | null;
+    technologies?: string | null;
+    description?: string | null;
 };
 
 export type PublicSettingsResponse = {
@@ -145,6 +219,78 @@ export type SetBanRequest = {
     banReason?: string | null;
 };
 
+export type SpaceAccessDto = {
+    spaceId?: string;
+    spaceName?: string | null;
+    owner?: SpaceMemberDto;
+    mods?: Array<SpaceMemberDto> | null;
+    canManageAccess?: boolean;
+};
+
+export type SpaceAccessLevel = 'None' | 'Mod' | 'Owner' | 'Op';
+
+export type SpaceDetailDto = {
+    id?: string;
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
+    inboundAliasToken?: string | null;
+    forwardingAddress?: string | null;
+    ownerUserId?: string;
+    ownerUsername?: string | null;
+    modCount?: number;
+    currentUserRole?: SpaceAccessLevel;
+    canManageAccess?: boolean;
+    canDelete?: boolean;
+    profileData?: SpaceProfileData;
+    aiStyleGuidance?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+};
+
+export type SpaceMemberDto = {
+    userId?: string;
+    username?: string | null;
+    email?: string | null;
+    role?: string | null;
+    addedAt?: string;
+};
+
+export type SpaceProfileData = {
+    headline?: string | null;
+    phone?: string | null;
+    location?: string | null;
+    website?: string | null;
+    linkedIn?: string | null;
+    gitHub?: string | null;
+    summary?: string | null;
+    experience?: Array<WorkExperienceItem> | null;
+    education?: Array<EducationItem> | null;
+    skills?: Array<string> | null;
+    projects?: Array<ProjectItem> | null;
+    languages?: Array<LanguageItem> | null;
+    certifications?: Array<CertificationItem> | null;
+    additionalNotes?: string | null;
+};
+
+export type SpaceSummaryDto = {
+    id?: string;
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
+    forwardingAddress?: string | null;
+    ownerUserId?: string;
+    ownerUsername?: string | null;
+    modCount?: number;
+    currentUserRole?: SpaceAccessLevel;
+    canManageAccess?: boolean;
+    canDelete?: boolean;
+    createdAt?: string;
+    updatedAt?: string;
+};
+
 export type UpdateAiSlotRequest = {
     slot?: AiSlot;
     provider?: AiProviderType;
@@ -174,6 +320,33 @@ export type UpdateCredentialsResponse = {
     newToken?: string | null;
 };
 
+export type UpdateCvApplicationRequest = {
+    employerName?: string | null;
+    jobTitle?: string | null;
+    jobUrl?: string | null;
+    location?: string | null;
+    salaryRange?: string | null;
+    contactPerson?: string | null;
+    contactEmail?: string | null;
+    jobDescription?: string | null;
+    employerNotes?: string | null;
+    status?: CvApplicationStatus;
+    appliedAt?: string | null;
+};
+
+export type UpdateCvApplicationStatusRequest = {
+    status?: CvApplicationStatus;
+};
+
+export type UpdateSpaceDataRequest = {
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
+    profileData?: SpaceProfileData;
+    aiStyleGuidance?: string | null;
+};
+
 export type UserDto = {
     id?: string | null;
     username?: string | null;
@@ -195,6 +368,17 @@ export type WeatherForecast = {
     temperatureC?: number;
     summary?: string | null;
     readonly temperatureF?: number;
+};
+
+export type WorkExperienceItem = {
+    company?: string | null;
+    role?: string | null;
+    location?: string | null;
+    startDate?: string | null;
+    endDate?: string | null;
+    isCurrent?: boolean;
+    description?: string | null;
+    highlights?: Array<string> | null;
 };
 
 export type WeatherForecastWritable = {
@@ -732,6 +916,455 @@ export type PostAvatarSetUserAvatarResponses = {
      */
     200: unknown;
 };
+
+export type GetSpacesBySpaceIdCvTrackerData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: {
+        status?: CvApplicationStatus;
+        search?: string;
+    };
+    url: '/Spaces/{spaceId}/CvTracker';
+};
+
+export type GetSpacesBySpaceIdCvTrackerErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdCvTrackerError = GetSpacesBySpaceIdCvTrackerErrors[keyof GetSpacesBySpaceIdCvTrackerErrors];
+
+export type GetSpacesBySpaceIdCvTrackerResponses = {
+    /**
+     * OK
+     */
+    200: Array<CvApplicationDto>;
+};
+
+export type GetSpacesBySpaceIdCvTrackerResponse = GetSpacesBySpaceIdCvTrackerResponses[keyof GetSpacesBySpaceIdCvTrackerResponses];
+
+export type PostSpacesBySpaceIdCvTrackerData = {
+    body?: CreateCvApplicationRequest;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker';
+};
+
+export type PostSpacesBySpaceIdCvTrackerErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdCvTrackerError = PostSpacesBySpaceIdCvTrackerErrors[keyof PostSpacesBySpaceIdCvTrackerErrors];
+
+export type PostSpacesBySpaceIdCvTrackerResponses = {
+    /**
+     * OK
+     */
+    200: CvApplicationDto;
+};
+
+export type PostSpacesBySpaceIdCvTrackerResponse = PostSpacesBySpaceIdCvTrackerResponses[keyof PostSpacesBySpaceIdCvTrackerResponses];
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}';
+};
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdError = DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors[keyof DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors];
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}';
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdError = GetSpacesBySpaceIdCvTrackerByApplicationIdErrors[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdErrors];
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdResponses = {
+    /**
+     * OK
+     */
+    200: CvApplicationDto;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdResponse = GetSpacesBySpaceIdCvTrackerByApplicationIdResponses[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdResponses];
+
+export type PutSpacesBySpaceIdCvTrackerByApplicationIdData = {
+    body?: UpdateCvApplicationRequest;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}';
+};
+
+export type PutSpacesBySpaceIdCvTrackerByApplicationIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutSpacesBySpaceIdCvTrackerByApplicationIdError = PutSpacesBySpaceIdCvTrackerByApplicationIdErrors[keyof PutSpacesBySpaceIdCvTrackerByApplicationIdErrors];
+
+export type PutSpacesBySpaceIdCvTrackerByApplicationIdResponses = {
+    /**
+     * OK
+     */
+    200: CvApplicationDto;
+};
+
+export type PutSpacesBySpaceIdCvTrackerByApplicationIdResponse = PutSpacesBySpaceIdCvTrackerByApplicationIdResponses[keyof PutSpacesBySpaceIdCvTrackerByApplicationIdResponses];
+
+export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusData = {
+    body?: UpdateCvApplicationStatusRequest;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Status';
+};
+
+export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusError = PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors[keyof PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors];
+
+export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses = {
+    /**
+     * OK
+     */
+    200: CvApplicationDto;
+};
+
+export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponse = PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses[keyof PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses];
+
+export type GetSpacesMyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+    };
+    url: '/Spaces/My';
+};
+
+export type GetSpacesMyResponses = {
+    /**
+     * OK
+     */
+    200: Array<SpaceSummaryDto>;
+};
+
+export type GetSpacesMyResponse = GetSpacesMyResponses[keyof GetSpacesMyResponses];
+
+export type GetSpacesAllData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+    };
+    url: '/Spaces/All';
+};
+
+export type GetSpacesAllResponses = {
+    /**
+     * OK
+     */
+    200: Array<SpaceSummaryDto>;
+};
+
+export type GetSpacesAllResponse = GetSpacesAllResponses[keyof GetSpacesAllResponses];
+
+export type PostSpacesCreateData = {
+    body?: CreateSpaceRequest;
+    path?: never;
+    query?: never;
+    url: '/Spaces/Create';
+};
+
+export type PostSpacesCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostSpacesCreateError = PostSpacesCreateErrors[keyof PostSpacesCreateErrors];
+
+export type PostSpacesCreateResponses = {
+    /**
+     * OK
+     */
+    200: SpaceDetailDto;
+};
+
+export type PostSpacesCreateResponse = PostSpacesCreateResponses[keyof PostSpacesCreateResponses];
+
+export type DeleteSpacesBySpaceIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}';
+};
+
+export type DeleteSpacesBySpaceIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdError = DeleteSpacesBySpaceIdErrors[keyof DeleteSpacesBySpaceIdErrors];
+
+export type DeleteSpacesBySpaceIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSpacesBySpaceIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}';
+};
+
+export type GetSpacesBySpaceIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdError = GetSpacesBySpaceIdErrors[keyof GetSpacesBySpaceIdErrors];
+
+export type GetSpacesBySpaceIdResponses = {
+    /**
+     * OK
+     */
+    200: SpaceDetailDto;
+};
+
+export type GetSpacesBySpaceIdResponse = GetSpacesBySpaceIdResponses[keyof GetSpacesBySpaceIdResponses];
+
+export type PutSpacesBySpaceIdDataData = {
+    body?: UpdateSpaceDataRequest;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Data';
+};
+
+export type PutSpacesBySpaceIdDataErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutSpacesBySpaceIdDataError = PutSpacesBySpaceIdDataErrors[keyof PutSpacesBySpaceIdDataErrors];
+
+export type PutSpacesBySpaceIdDataResponses = {
+    /**
+     * OK
+     */
+    200: SpaceDetailDto;
+};
+
+export type PutSpacesBySpaceIdDataResponse = PutSpacesBySpaceIdDataResponses[keyof PutSpacesBySpaceIdDataResponses];
+
+export type GetSpacesBySpaceIdAccessData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Access';
+};
+
+export type GetSpacesBySpaceIdAccessErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdAccessError = GetSpacesBySpaceIdAccessErrors[keyof GetSpacesBySpaceIdAccessErrors];
+
+export type GetSpacesBySpaceIdAccessResponses = {
+    /**
+     * OK
+     */
+    200: SpaceAccessDto;
+};
+
+export type GetSpacesBySpaceIdAccessResponse = GetSpacesBySpaceIdAccessResponses[keyof GetSpacesBySpaceIdAccessResponses];
+
+export type PostSpacesBySpaceIdAccessAddModData = {
+    body?: AddSpaceModRequest;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Access/AddMod';
+};
+
+export type PostSpacesBySpaceIdAccessAddModErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdAccessAddModError = PostSpacesBySpaceIdAccessAddModErrors[keyof PostSpacesBySpaceIdAccessAddModErrors];
+
+export type PostSpacesBySpaceIdAccessAddModResponses = {
+    /**
+     * OK
+     */
+    200: SpaceAccessDto;
+};
+
+export type PostSpacesBySpaceIdAccessAddModResponse = PostSpacesBySpaceIdAccessAddModResponses[keyof PostSpacesBySpaceIdAccessAddModResponses];
+
+export type DeleteSpacesBySpaceIdAccessByTargetUserIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        targetUserId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Access/{targetUserId}';
+};
+
+export type DeleteSpacesBySpaceIdAccessByTargetUserIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdAccessByTargetUserIdError = DeleteSpacesBySpaceIdAccessByTargetUserIdErrors[keyof DeleteSpacesBySpaceIdAccessByTargetUserIdErrors];
+
+export type DeleteSpacesBySpaceIdAccessByTargetUserIdResponses = {
+    /**
+     * OK
+     */
+    200: SpaceAccessDto;
+};
+
+export type DeleteSpacesBySpaceIdAccessByTargetUserIdResponse = DeleteSpacesBySpaceIdAccessByTargetUserIdResponses[keyof DeleteSpacesBySpaceIdAccessByTargetUserIdResponses];
 
 export type GetWeatherForecastGetData = {
     body?: never;

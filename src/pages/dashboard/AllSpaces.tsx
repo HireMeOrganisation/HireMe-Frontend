@@ -1,15 +1,12 @@
-import { Stack, Typography } from "@mui/material";
+import SpacesList from "../../components/SpacesList.tsx";
 
 export const AllSpaces = () => {
   return (
-    <Stack spacing={1}>
-      <Typography variant="h4" component="h1">
-        All Spaces
-      </Typography>
-      <Typography variant="body1" color="text.secondary">
-        Your spaces will appear here.
-      </Typography>
-    </Stack>
+    <SpacesList
+      mode="all"
+      title="All Spaces"
+      subtitle="Operator view of every space across the entire application."
+    />
   );
 };
 

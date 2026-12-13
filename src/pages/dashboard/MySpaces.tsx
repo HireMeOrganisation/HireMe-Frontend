@@ -1,15 +1,12 @@
-import { Stack, Typography } from "@mui/material";
+import SpacesList from "../../components/SpacesList.tsx";
 
 export const MySpaces = () => {
   return (
-    <Stack spacing={1}>
-      <Typography variant="h4" component="h1">
-        Space List
-      </Typography>
-      <Typography variant="body1" color="text.secondary">
-        Your spaces will appear here.
-      </Typography>
-    </Stack>
+    <SpacesList
+      mode="my"
+      title="My Spaces"
+      subtitle="Spaces (person profiles) that you own or moderate."
+    />
   );
 };
 

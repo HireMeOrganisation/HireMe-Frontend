@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteAdminUsersDeleteByUserIdData, DeleteAdminUsersDeleteByUserIdErrors, DeleteAdminUsersDeleteByUserIdResponses, GetAdminConfigGetData, GetAdminConfigGetResponses, GetAdminUsersListData, GetAdminUsersListResponses, GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PostAdminConfigFetchAiModelsData, PostAdminConfigFetchAiModelsResponses, PostAdminConfigTestAiSlotData, PostAdminConfigTestAiSlotResponses, PostAdminConfigUpdateAiSlotData, PostAdminConfigUpdateAiSlotResponses, PostAdminConfigUpdateAuthData, PostAdminConfigUpdateAuthResponses, PostAdminHangfireClearSessionData, PostAdminHangfireClearSessionResponses, PostAdminHangfireCreateSessionData, PostAdminHangfireCreateSessionErrors, PostAdminHangfireCreateSessionResponses, PostAdminUsersChangePasswordData, PostAdminUsersChangePasswordErrors, PostAdminUsersChangePasswordResponses, PostAdminUsersCreateData, PostAdminUsersCreateErrors, PostAdminUsersCreateResponses, PostAdminUsersInvalidateTokensData, PostAdminUsersInvalidateTokensErrors, PostAdminUsersInvalidateTokensResponses, PostAdminUsersSetBanData, PostAdminUsersSetBanErrors, PostAdminUsersSetBanResponses, PostAdminUsersToggleActiveData, PostAdminUsersToggleActiveErrors, PostAdminUsersToggleActiveResponses, PostAdminUsersToggleOpData, PostAdminUsersToggleOpErrors, PostAdminUsersToggleOpResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthRegisterData, PostAuthRegisterErrors, PostAuthRegisterResponses, PostAuthRequestPasswordResetData, PostAuthRequestPasswordResetErrors, PostAuthRequestPasswordResetResponses, PostAuthResetPasswordData, PostAuthResetPasswordErrors, PostAuthResetPasswordResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses } from './types.gen';
+import type { DeleteAdminUsersDeleteByUserIdData, DeleteAdminUsersDeleteByUserIdErrors, DeleteAdminUsersDeleteByUserIdResponses, DeleteSpacesBySpaceIdAccessByTargetUserIdData, DeleteSpacesBySpaceIdAccessByTargetUserIdErrors, DeleteSpacesBySpaceIdAccessByTargetUserIdResponses, DeleteSpacesBySpaceIdCvTrackerByApplicationIdData, DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors, DeleteSpacesBySpaceIdCvTrackerByApplicationIdResponses, DeleteSpacesBySpaceIdData, DeleteSpacesBySpaceIdErrors, DeleteSpacesBySpaceIdResponses, GetAdminConfigGetData, GetAdminConfigGetResponses, GetAdminUsersListData, GetAdminUsersListResponses, GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetSpacesAllData, GetSpacesAllResponses, GetSpacesBySpaceIdAccessData, GetSpacesBySpaceIdAccessErrors, GetSpacesBySpaceIdAccessResponses, GetSpacesBySpaceIdCvTrackerByApplicationIdData, GetSpacesBySpaceIdCvTrackerByApplicationIdErrors, GetSpacesBySpaceIdCvTrackerByApplicationIdResponses, GetSpacesBySpaceIdCvTrackerData, GetSpacesBySpaceIdCvTrackerErrors, GetSpacesBySpaceIdCvTrackerResponses, GetSpacesBySpaceIdData, GetSpacesBySpaceIdErrors, GetSpacesBySpaceIdResponses, GetSpacesMyData, GetSpacesMyResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusData, PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors, PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses, PostAdminConfigFetchAiModelsData, PostAdminConfigFetchAiModelsResponses, PostAdminConfigTestAiSlotData, PostAdminConfigTestAiSlotResponses, PostAdminConfigUpdateAiSlotData, PostAdminConfigUpdateAiSlotResponses, PostAdminConfigUpdateAuthData, PostAdminConfigUpdateAuthResponses, PostAdminHangfireClearSessionData, PostAdminHangfireClearSessionResponses, PostAdminHangfireCreateSessionData, PostAdminHangfireCreateSessionErrors, PostAdminHangfireCreateSessionResponses, PostAdminUsersChangePasswordData, PostAdminUsersChangePasswordErrors, PostAdminUsersChangePasswordResponses, PostAdminUsersCreateData, PostAdminUsersCreateErrors, PostAdminUsersCreateResponses, PostAdminUsersInvalidateTokensData, PostAdminUsersInvalidateTokensErrors, PostAdminUsersInvalidateTokensResponses, PostAdminUsersSetBanData, PostAdminUsersSetBanErrors, PostAdminUsersSetBanResponses, PostAdminUsersToggleActiveData, PostAdminUsersToggleActiveErrors, PostAdminUsersToggleActiveResponses, PostAdminUsersToggleOpData, PostAdminUsersToggleOpErrors, PostAdminUsersToggleOpResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthRegisterData, PostAuthRegisterErrors, PostAuthRegisterResponses, PostAuthRequestPasswordResetData, PostAuthRequestPasswordResetErrors, PostAuthRequestPasswordResetResponses, PostAuthResetPasswordData, PostAuthResetPasswordErrors, PostAuthResetPasswordResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses, PostSpacesBySpaceIdAccessAddModData, PostSpacesBySpaceIdAccessAddModErrors, PostSpacesBySpaceIdAccessAddModResponses, PostSpacesBySpaceIdCvTrackerData, PostSpacesBySpaceIdCvTrackerErrors, PostSpacesBySpaceIdCvTrackerResponses, PostSpacesCreateData, PostSpacesCreateErrors, PostSpacesCreateResponses, PutSpacesBySpaceIdCvTrackerByApplicationIdData, PutSpacesBySpaceIdCvTrackerByApplicationIdErrors, PutSpacesBySpaceIdCvTrackerByApplicationIdResponses, PutSpacesBySpaceIdDataData, PutSpacesBySpaceIdDataErrors, PutSpacesBySpaceIdDataResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -214,6 +214,112 @@ export const postAvatarSetUserAvatar = <ThrowOnError extends boolean = false>(op
         'Content-Type': null,
         ...options?.headers
     }
+});
+
+export const getSpacesBySpaceIdCvTracker = <ThrowOnError extends boolean = false>(options: Options<GetSpacesBySpaceIdCvTrackerData, ThrowOnError>): RequestResult<GetSpacesBySpaceIdCvTrackerResponses, GetSpacesBySpaceIdCvTrackerErrors, ThrowOnError> => (options.client ?? client).get<GetSpacesBySpaceIdCvTrackerResponses, GetSpacesBySpaceIdCvTrackerErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/CvTracker',
+    ...options
+});
+
+export const postSpacesBySpaceIdCvTracker = <ThrowOnError extends boolean = false>(options: Options<PostSpacesBySpaceIdCvTrackerData, ThrowOnError>): RequestResult<PostSpacesBySpaceIdCvTrackerResponses, PostSpacesBySpaceIdCvTrackerErrors, ThrowOnError> => (options.client ?? client).post<PostSpacesBySpaceIdCvTrackerResponses, PostSpacesBySpaceIdCvTrackerErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/CvTracker',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const deleteSpacesBySpaceIdCvTrackerByApplicationId = <ThrowOnError extends boolean = false>(options: Options<DeleteSpacesBySpaceIdCvTrackerByApplicationIdData, ThrowOnError>): RequestResult<DeleteSpacesBySpaceIdCvTrackerByApplicationIdResponses, DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpacesBySpaceIdCvTrackerByApplicationIdResponses, DeleteSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError>({ url: '/Spaces/{spaceId}/CvTracker/{applicationId}', ...options });
+
+export const getSpacesBySpaceIdCvTrackerByApplicationId = <ThrowOnError extends boolean = false>(options: Options<GetSpacesBySpaceIdCvTrackerByApplicationIdData, ThrowOnError>): RequestResult<GetSpacesBySpaceIdCvTrackerByApplicationIdResponses, GetSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError> => (options.client ?? client).get<GetSpacesBySpaceIdCvTrackerByApplicationIdResponses, GetSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}',
+    ...options
+});
+
+export const putSpacesBySpaceIdCvTrackerByApplicationId = <ThrowOnError extends boolean = false>(options: Options<PutSpacesBySpaceIdCvTrackerByApplicationIdData, ThrowOnError>): RequestResult<PutSpacesBySpaceIdCvTrackerByApplicationIdResponses, PutSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError> => (options.client ?? client).put<PutSpacesBySpaceIdCvTrackerByApplicationIdResponses, PutSpacesBySpaceIdCvTrackerByApplicationIdErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const patchSpacesBySpaceIdCvTrackerByApplicationIdStatus = <ThrowOnError extends boolean = false>(options: Options<PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusData, ThrowOnError>): RequestResult<PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses, PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors, ThrowOnError> => (options.client ?? client).patch<PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses, PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getSpacesMy = <ThrowOnError extends boolean = false>(options?: Options<GetSpacesMyData, ThrowOnError>): RequestResult<GetSpacesMyResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSpacesMyResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/My',
+    ...options
+});
+
+export const getSpacesAll = <ThrowOnError extends boolean = false>(options?: Options<GetSpacesAllData, ThrowOnError>): RequestResult<GetSpacesAllResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSpacesAllResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/All',
+    ...options
+});
+
+export const postSpacesCreate = <ThrowOnError extends boolean = false>(options?: Options<PostSpacesCreateData, ThrowOnError>): RequestResult<PostSpacesCreateResponses, PostSpacesCreateErrors, ThrowOnError> => (options?.client ?? client).post<PostSpacesCreateResponses, PostSpacesCreateErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/Create',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const deleteSpacesBySpaceId = <ThrowOnError extends boolean = false>(options: Options<DeleteSpacesBySpaceIdData, ThrowOnError>): RequestResult<DeleteSpacesBySpaceIdResponses, DeleteSpacesBySpaceIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpacesBySpaceIdResponses, DeleteSpacesBySpaceIdErrors, ThrowOnError>({ url: '/Spaces/{spaceId}', ...options });
+
+export const getSpacesBySpaceId = <ThrowOnError extends boolean = false>(options: Options<GetSpacesBySpaceIdData, ThrowOnError>): RequestResult<GetSpacesBySpaceIdResponses, GetSpacesBySpaceIdErrors, ThrowOnError> => (options.client ?? client).get<GetSpacesBySpaceIdResponses, GetSpacesBySpaceIdErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}',
+    ...options
+});
+
+export const putSpacesBySpaceIdData = <ThrowOnError extends boolean = false>(options: Options<PutSpacesBySpaceIdDataData, ThrowOnError>): RequestResult<PutSpacesBySpaceIdDataResponses, PutSpacesBySpaceIdDataErrors, ThrowOnError> => (options.client ?? client).put<PutSpacesBySpaceIdDataResponses, PutSpacesBySpaceIdDataErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/Data',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getSpacesBySpaceIdAccess = <ThrowOnError extends boolean = false>(options: Options<GetSpacesBySpaceIdAccessData, ThrowOnError>): RequestResult<GetSpacesBySpaceIdAccessResponses, GetSpacesBySpaceIdAccessErrors, ThrowOnError> => (options.client ?? client).get<GetSpacesBySpaceIdAccessResponses, GetSpacesBySpaceIdAccessErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/Access',
+    ...options
+});
+
+export const postSpacesBySpaceIdAccessAddMod = <ThrowOnError extends boolean = false>(options: Options<PostSpacesBySpaceIdAccessAddModData, ThrowOnError>): RequestResult<PostSpacesBySpaceIdAccessAddModResponses, PostSpacesBySpaceIdAccessAddModErrors, ThrowOnError> => (options.client ?? client).post<PostSpacesBySpaceIdAccessAddModResponses, PostSpacesBySpaceIdAccessAddModErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/Access/AddMod',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const deleteSpacesBySpaceIdAccessByTargetUserId = <ThrowOnError extends boolean = false>(options: Options<DeleteSpacesBySpaceIdAccessByTargetUserIdData, ThrowOnError>): RequestResult<DeleteSpacesBySpaceIdAccessByTargetUserIdResponses, DeleteSpacesBySpaceIdAccessByTargetUserIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSpacesBySpaceIdAccessByTargetUserIdResponses, DeleteSpacesBySpaceIdAccessByTargetUserIdErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/Spaces/{spaceId}/Access/{targetUserId}',
+    ...options
 });
 
 export const getWeatherForecastGet = <ThrowOnError extends boolean = false>(options?: Options<GetWeatherForecastGetData, ThrowOnError>): RequestResult<GetWeatherForecastGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetWeatherForecastGetResponses, unknown, ThrowOnError>({

@@ -23,10 +23,11 @@ import ViewListIcon from "@mui/icons-material/ViewList";
 import WorkspacesIcon from "@mui/icons-material/Workspaces";
 import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
 import * as React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { matchPath, useLocation, useNavigate, useParams } from "react-router";
 import { WorkHistory } from "@mui/icons-material";
 import useUserStoreShallow from "../stores/userState.ts";
+import useSpaceStoreShallow from "../stores/spaceState.ts";
 
 interface ItemProps {
   name: string;
@@ -168,6 +169,28 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
   const { spaceId } = useParams();
   const hasSelectedSpace = Boolean(spaceId);
   const [isOp] = useUserStoreShallow((state) => [state.isOp]);
+  const [currentSpace, fetchCurrentSpace, clearCurrentSpace] =
+    useSpaceStoreShallow((state) => [
+      state.currentSpace,
+      state.fetchCurrentSpace,
+      state.clearCurrentSpace,
+    ]);
+
+  useEffect(() => {
+    if (!spaceId) {
+      clearCurrentSpace();
+      return;
+    }
+    if (currentSpace?.id !== spaceId) {
+      void fetchCurrentSpace(spaceId);
+    }
+  }, [spaceId, currentSpace?.id, fetchCurrentSpace, clearCurrentSpace]);
+
+  const currentSpaceSubtitle = hasSelectedSpace
+    ? currentSpace?.id === spaceId
+      ? (currentSpace?.name ?? spaceId)
+      : "Loading space..."
+    : "No space selected";
 
   return (
     <Paper
@@ -181,7 +204,7 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
       <Stack spacing={1}>
         <Item
           name="Current Space"
-          subtitle={spaceId ?? "No space selected"}
+          subtitle={currentSpaceSubtitle}
           icon={<SpaceDashboardIcon />}
           clickable={false}
           alwaysOpen={hasSelectedSpace}
