@@ -49,7 +49,6 @@ export type AiSlotProbeRequest = {
     slot?: AiSlot;
     provider?: AiProviderType;
     baseUrl?: string | null;
-    apiKey?: string | null;
     model?: string | null;
     wireFormat?: AiWireFormat;
     executablePath?: string | null;
@@ -295,8 +294,6 @@ export type UpdateAiSlotRequest = {
     slot?: AiSlot;
     provider?: AiProviderType;
     baseUrl?: string | null;
-    apiKey?: string | null;
-    clearApiKey?: boolean;
     model?: string | null;
     wireFormat?: AiWireFormat;
     executablePath?: string | null;

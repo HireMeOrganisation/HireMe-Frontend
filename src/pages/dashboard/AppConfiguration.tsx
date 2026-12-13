@@ -110,7 +110,7 @@ export const AppConfiguration = () => {
         </Typography>
         <Typography variant="body2" color="text.secondary">
           Manage authentication controls and AI model providers. API keys are
-          encrypted at rest.
+          configured in backend <code>appsettings*.json</code>.
         </Typography>
       </Box>
 

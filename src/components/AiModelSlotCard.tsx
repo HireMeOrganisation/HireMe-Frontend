@@ -5,15 +5,11 @@ import {
   Button,
   Card,
   CardContent,
-  Checkbox,
   Chip,
   CircularProgress,
   Divider,
   FormControl,
-  FormControlLabel,
   Grid,
-  IconButton,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -23,11 +19,10 @@ import {
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import KeyIcon from "@mui/icons-material/Key";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { useState } from "react";
 import {
   postAdminConfigFetchAiModels,
@@ -42,8 +37,18 @@ import {
 } from "../api";
 
 const DEFAULT_OPENAI_URL = "https://api.openai.com/v1";
-const DEFAULT_OPENCODE_URL = "https://opencode.ai/zen/go/v1";
-const AGY_EFFORT_LEVELS = ["none", "low", "medium", "high", "xhigh", "max"];
+const DEFAULT_OPENCODE_URL = "https://opencode.ai/inference/go/v1";
+const LEGACY_OPENCODE_URL = "https://opencode.ai/zen/go/v1";
+
+const REASONING_EFFORT_LEVELS: Array<{ value: string; label: string }> = [
+  { value: "", label: "Default (omit)" },
+  { value: "none", label: "None (disabled)" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "xhigh", label: "Extra High (xhigh)" },
+  { value: "max", label: "Max" },
+];
 
 interface AiModelSlotCardProps {
   slot: AiSlot;
@@ -66,12 +71,6 @@ export const AiModelSlotCard = ({
   const [baseUrl, setBaseUrl] = useState<string>(
     initialConfig.baseUrl ?? DEFAULT_OPENAI_URL,
   );
-  const [apiKey, setApiKey] = useState<string>("");
-  const [hasApiKey, setHasApiKey] = useState<boolean>(
-    Boolean(initialConfig.hasApiKey),
-  );
-  const [clearApiKey, setClearApiKey] = useState<boolean>(false);
-  const [showApiKey, setShowApiKey] = useState<boolean>(false);
   const [model, setModel] = useState<string>(initialConfig.model ?? "");
   const [wireFormat, setWireFormat] = useState<AiWireFormat>(
     initialConfig.wireFormat ?? "OpenAi",
@@ -79,9 +78,7 @@ export const AiModelSlotCard = ({
   const [executablePath, setExecutablePath] = useState<string>(
     initialConfig.executablePath ?? "agy",
   );
-  const [effort, setEffort] = useState<string>(
-    initialConfig.effort ?? (slot === "Heavy" ? "high" : "medium"),
-  );
+  const [effort, setEffort] = useState<string>(initialConfig.effort ?? "");
   const [agent, setAgent] = useState<string>(initialConfig.agent ?? "");
   const [timeoutSeconds, setTimeoutSeconds] = useState<number>(
     initialConfig.timeoutSeconds ?? (slot === "Heavy" ? 180 : 120),
@@ -118,12 +115,16 @@ export const AiModelSlotCard = ({
 
     if (
       nextProvider === "OpenCodeGo" &&
-      (!baseUrl.trim() || baseUrl.trim() === DEFAULT_OPENAI_URL)
+      (!baseUrl.trim() ||
+        baseUrl.trim() === DEFAULT_OPENAI_URL ||
+        baseUrl.trim() === LEGACY_OPENCODE_URL)
     ) {
       setBaseUrl(DEFAULT_OPENCODE_URL);
     } else if (
       nextProvider === "OpenAiCompatible" &&
-      (!baseUrl.trim() || baseUrl.trim() === DEFAULT_OPENCODE_URL)
+      (!baseUrl.trim() ||
+        baseUrl.trim() === DEFAULT_OPENCODE_URL ||
+        baseUrl.trim() === LEGACY_OPENCODE_URL)
     ) {
       setBaseUrl(DEFAULT_OPENAI_URL);
     }
@@ -133,7 +134,6 @@ export const AiModelSlotCard = ({
     slot,
     provider,
     baseUrl,
-    apiKey: clearApiKey ? "" : apiKey || null,
     model,
     wireFormat,
     executablePath,
@@ -206,8 +206,6 @@ export const AiModelSlotCard = ({
           slot,
           provider,
           baseUrl,
-          apiKey: apiKey.trim() ? apiKey.trim() : null,
-          clearApiKey,
           model,
           wireFormat,
           executablePath,
@@ -227,9 +225,6 @@ export const AiModelSlotCard = ({
         return;
       }
 
-      setApiKey("");
-      setClearApiKey(false);
-      setHasApiKey(Boolean(data.hasApiKey));
       onSaved(data);
       setSaveFeedback({
         severity: "success",
@@ -244,6 +239,10 @@ export const AiModelSlotCard = ({
     provider === "OpenAiCompatible" || provider === "OpenCodeGo";
   const selectedOption =
     availableModels.find((m) => m.id === model) ?? (model ? model : null);
+
+  const slotKeyName =
+    slot === "Heavy" ? "Ai:HeavyApiKey" : "Ai:WorkhorseApiKey";
+  const effectiveKeyConfigured = Boolean(initialConfig.hasApiKey);
 
   return (
     <Card variant="outlined" sx={{ height: "100%" }}>
@@ -302,87 +301,99 @@ export const AiModelSlotCard = ({
                     ? DEFAULT_OPENCODE_URL
                     : DEFAULT_OPENAI_URL
                 }
+                helperText={
+                  provider === "OpenCodeGo"
+                    ? "Default: https://opencode.ai/inference/go/v1 (sends x-opencode-session & custom User-Agent)"
+                    : undefined
+                }
               />
 
-              <Stack spacing={0.5}>
-                <TextField
-                  label="API Key"
-                  size="small"
-                  fullWidth
-                  type={showApiKey ? "text" : "password"}
-                  value={apiKey}
-                  disabled={clearApiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder={
-                    hasApiKey
-                      ? "Configured — leave blank to keep existing key"
-                      : "Enter API key (optional for local Ollama/vLLM)"
-                  }
-                  slotProps={{
-                    input: {
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          {hasApiKey && !clearApiKey && (
-                            <Chip
-                              label="Saved"
-                              size="small"
-                              color="success"
-                              variant="outlined"
-                              sx={{ mr: 0.5 }}
-                            />
-                          )}
-                          <IconButton
-                            size="small"
-                            onClick={() => setShowApiKey((prev) => !prev)}
-                            edge="end"
-                            aria-label="Toggle API key visibility"
-                          >
-                            {showApiKey ? (
-                              <VisibilityOffIcon fontSize="small" />
-                            ) : (
-                              <VisibilityIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                />
-                {hasApiKey && (
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={clearApiKey}
-                        onChange={(e) => setClearApiKey(e.target.checked)}
-                      />
-                    }
-                    label={
-                      <Typography variant="caption" color="text.secondary">
-                        Clear saved API key on save
-                      </Typography>
-                    }
-                  />
-                )}
-              </Stack>
+              <Alert
+                severity={effectiveKeyConfigured ? "success" : "info"}
+                icon={<KeyIcon fontSize="small" />}
+                variant="outlined"
+              >
+                <Typography variant="caption" sx={{ display: "block" }}>
+                  {effectiveKeyConfigured ? (
+                    <>
+                      API key loaded from <code>appsettings</code> (
+                      <code>{slotKeyName}</code>).
+                    </>
+                  ) : (
+                    <>
+                      No API key set in <code>appsettings</code>. Configure{" "}
+                      <code>{slotKeyName}</code> in{" "}
+                      <code>appsettings*.json</code>.
+                    </>
+                  )}
+                </Typography>
+              </Alert>
 
               {provider === "OpenCodeGo" && (
+                <Grid container spacing={1.5}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <FormControl fullWidth size="small">
+                      <InputLabel id={`${slot}-wire-label`}>
+                        Wire Format
+                      </InputLabel>
+                      <Select
+                        labelId={`${slot}-wire-label`}
+                        label="Wire Format"
+                        value={wireFormat}
+                        onChange={(e) =>
+                          setWireFormat(e.target.value as AiWireFormat)
+                        }
+                      >
+                        <MenuItem value="OpenAi">
+                          OpenAI (/chat/completions)
+                        </MenuItem>
+                        <MenuItem value="Anthropic">
+                          Anthropic (/messages)
+                        </MenuItem>
+                      </Select>
+                    </FormControl>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <FormControl fullWidth size="small">
+                      <InputLabel id={`${slot}-opencode-effort-label`}>
+                        Reasoning Effort
+                      </InputLabel>
+                      <Select
+                        labelId={`${slot}-opencode-effort-label`}
+                        label="Reasoning Effort"
+                        value={effort}
+                        onChange={(e) => setEffort(e.target.value)}
+                      >
+                        {REASONING_EFFORT_LEVELS.map((opt) => (
+                          <MenuItem
+                            key={opt.value || "default"}
+                            value={opt.value}
+                          >
+                            {opt.label}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  </Grid>
+                </Grid>
+              )}
+
+              {provider === "OpenAiCompatible" && (
                 <FormControl fullWidth size="small">
-                  <InputLabel id={`${slot}-wire-label`}>Wire Format</InputLabel>
+                  <InputLabel id={`${slot}-openai-effort-label`}>
+                    Reasoning Effort
+                  </InputLabel>
                   <Select
-                    labelId={`${slot}-wire-label`}
-                    label="Wire Format"
-                    value={wireFormat}
-                    onChange={(e) =>
-                      setWireFormat(e.target.value as AiWireFormat)
-                    }
+                    labelId={`${slot}-openai-effort-label`}
+                    label="Reasoning Effort"
+                    value={effort}
+                    onChange={(e) => setEffort(e.target.value)}
                   >
-                    <MenuItem value="OpenAi">
-                      OpenAI (/chat/completions)
-                    </MenuItem>
-                    <MenuItem value="Anthropic">
-                      Anthropic (/messages)
-                    </MenuItem>
+                    {REASONING_EFFORT_LEVELS.map((opt) => (
+                      <MenuItem key={opt.value || "default"} value={opt.value}>
+                        {opt.label}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
               )}
@@ -391,7 +402,7 @@ export const AiModelSlotCard = ({
 
           {provider === "AntigravityAgy" && (
             <Grid container spacing={1.5}>
-              <Grid size={{ xs: 12, sm: 7 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="agy Executable Path"
                   size="small"
@@ -402,26 +413,7 @@ export const AiModelSlotCard = ({
                   helperText="Uses 'agy' from PATH or ~/.local/bin/agy"
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 5 }}>
-                <FormControl fullWidth size="small">
-                  <InputLabel id={`${slot}-effort-label`}>
-                    Reasoning Effort
-                  </InputLabel>
-                  <Select
-                    labelId={`${slot}-effort-label`}
-                    label="Reasoning Effort"
-                    value={effort}
-                    onChange={(e) => setEffort(e.target.value)}
-                  >
-                    {AGY_EFFORT_LEVELS.map((level) => (
-                      <MenuItem key={level} value={level}>
-                        {level}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid size={12}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Custom Agent (optional)"
                   size="small"
