@@ -7,6 +7,10 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   FormControlLabel,
   Grid,
@@ -32,6 +36,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import {
   getSpacesBySpaceId,
+  postSpacesBySpaceIdAiAssistProfile,
   putSpacesBySpaceIdData,
   type CertificationItem,
   type EducationItem,
@@ -83,6 +88,11 @@ export const SpaceData = () => {
   const [skillInput, setSkillInput] = useState<string>("");
   const [copiedAlias, setCopiedAlias] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [assistOpen, setAssistOpen] = useState<boolean>(false);
+  const [rawCvText, setRawCvText] = useState<string>("");
+  const [desiredStyleNotes, setDesiredStyleNotes] = useState<string>("");
+  const [runningAssist, setRunningAssist] = useState<boolean>(false);
+  const [assistError, setAssistError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     severity: "success" | "error";
     message: string;
@@ -163,6 +173,56 @@ export const SpaceData = () => {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRunAiAssist = async () => {
+    if (!spaceId || !rawCvText.trim()) return;
+    setRunningAssist(true);
+    setAssistError(null);
+    try {
+      const { data, error } = await postSpacesBySpaceIdAiAssistProfile({
+        path: { spaceId },
+        body: {
+          rawCvText: rawCvText.trim(),
+          desiredStyleNotes: desiredStyleNotes.trim() || null,
+        },
+      });
+
+      if (error || !data) {
+        setAssistError(
+          (error as ProblemDetails)?.detail ??
+            "Heavy AI model failed to parse profile text.",
+        );
+        return;
+      }
+
+      if (data.profileData) {
+        setProfile({
+          ...emptyProfile(),
+          ...data.profileData,
+          experience: data.profileData.experience ?? [],
+          education: data.profileData.education ?? [],
+          skills: data.profileData.skills ?? [],
+          projects: data.profileData.projects ?? [],
+          languages: data.profileData.languages ?? [],
+          certifications: data.profileData.certifications ?? [],
+        });
+      }
+      if (data.aiStyleGuidance) {
+        setAiStyleGuidance(data.aiStyleGuidance);
+      }
+
+      setAssistOpen(false);
+      setRawCvText("");
+      setDesiredStyleNotes("");
+      setFeedback({
+        severity: "success",
+        message:
+          "Profile populated by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.",
+      });
+    } finally {
+      setRunningAssist(false);
     }
   };
 
@@ -404,14 +464,27 @@ export const SpaceData = () => {
           </Typography>
         </Box>
 
-        <Button
-          variant="contained"
-          startIcon={saving ? <CircularProgress size={16} /> : <SaveIcon />}
-          disabled={saving}
-          onClick={() => void handleSave()}
-        >
-          Save Profile Data
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="outlined"
+            color="secondary"
+            startIcon={<AutoAwesomeIcon />}
+            onClick={() => {
+              setAssistError(null);
+              setAssistOpen(true);
+            }}
+          >
+            AI Import (Heavy)
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={saving ? <CircularProgress size={16} /> : <SaveIcon />}
+            disabled={saving}
+            onClick={() => void handleSave()}
+          >
+            Save Profile Data
+          </Button>
+        </Stack>
       </Stack>
 
       {feedback && (
@@ -1220,6 +1293,69 @@ export const SpaceData = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Heavy AI Profile Import / Assist Dialog */}
+      <Dialog
+        open={assistOpen}
+        onClose={() => !runningAssist && setAssistOpen(false)}
+        fullWidth
+        maxWidth="md"
+      >
+        <DialogTitle>AI Profile Import & Style Assist (Heavy Model)</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Paste your existing CV text, LinkedIn profile, or career notes
+              below. The Heavy Model will parse it into structured experience,
+              education, skills, projects, and draft CV style guidance for you
+              to review before saving.
+            </Typography>
+            {assistError && <Alert severity="error">{assistError}</Alert>}
+            <TextField
+              label="Paste Existing CV / Career Notes"
+              fullWidth
+              multiline
+              minRows={8}
+              value={rawCvText}
+              onChange={(e) => setRawCvText(e.target.value)}
+              placeholder="Paste raw CV text here..."
+            />
+            <TextField
+              label="Optional Style Preferences"
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+              value={desiredStyleNotes}
+              onChange={(e) => setDesiredStyleNotes(e.target.value)}
+              placeholder="e.g. Minimalist 1-page layout, strong focus on backend systems..."
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setAssistOpen(false)}
+            disabled={runningAssist}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="secondary"
+            startIcon={
+              runningAssist ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <AutoAwesomeIcon />
+              )
+            }
+            disabled={runningAssist || !rawCvText.trim()}
+            onClick={() => void handleRunAiAssist()}
+          >
+            {runningAssist ? "Analyzing with Heavy Model..." : "Parse & Fill Profile"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 };

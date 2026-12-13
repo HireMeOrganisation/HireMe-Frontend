@@ -1,0 +1,624 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  LinearProgress,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CloseIcon from "@mui/icons-material/Close";
+import CodeIcon from "@mui/icons-material/Code";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import PreviewIcon from "@mui/icons-material/Preview";
+import PrintIcon from "@mui/icons-material/Print";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import { useEffect, useRef, useState } from "react";
+import {
+  deleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId,
+  getSpacesBySpaceIdCvTrackerByApplicationIdCvs,
+  getSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId,
+  postSpacesBySpaceIdCvTrackerByApplicationIdGenerateCv,
+  type GeneratedCvDetailDto,
+  type GeneratedCvStatus,
+  type GeneratedCvSummaryDto,
+  type ProblemDetails,
+} from "../api";
+import { client } from "../api/client.gen";
+
+const IN_PROGRESS_STATUSES: ReadonlySet<GeneratedCvStatus> = new Set([
+  "Pending",
+  "FetchingJob",
+  "Planning",
+  "Generating",
+  "RenderingPdf",
+]);
+
+const STATUS_LABELS: Record<GeneratedCvStatus, string> = {
+  Pending: "Queued in Hangfire",
+  FetchingJob: "Fetching Job URL",
+  Planning: "Heavy Model Planning",
+  Generating: "Workhorse Building CV",
+  RenderingPdf: "Rendering A4 PDF",
+  Completed: "Completed",
+  Failed: "Failed",
+};
+
+const STATUS_COLORS: Record<
+  GeneratedCvStatus,
+  "default" | "primary" | "secondary" | "info" | "success" | "warning" | "error"
+> = {
+  Pending: "default",
+  FetchingJob: "info",
+  Planning: "secondary",
+  Generating: "primary",
+  RenderingPdf: "info",
+  Completed: "success",
+  Failed: "error",
+};
+
+interface GeneratedCvPanelProps {
+  spaceId: string;
+  applicationId: string;
+  employerName: string;
+  onGenerationCompleted?: () => void;
+}
+
+export const GeneratedCvPanel = ({
+  spaceId,
+  applicationId,
+  employerName,
+  onGenerationCompleted,
+}: GeneratedCvPanelProps) => {
+  const [cvs, setCvs] = useState<GeneratedCvSummaryDto[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [customInstructions, setCustomInstructions] = useState<string>("");
+  const [enqueuing, setEnqueuing] = useState<boolean>(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    severity: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
+
+  // Preview dialog state
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [previewLoading, setPreviewLoading] = useState<boolean>(false);
+  const [previewTab, setPreviewTab] = useState<number>(0);
+  const [previewDetail, setPreviewDetail] =
+    useState<GeneratedCvDetailDto | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const hadInProgressRef = useRef<boolean>(false);
+
+  const hasInProgress = cvs.some(
+    (c) => c.status && IN_PROGRESS_STATUSES.has(c.status),
+  );
+
+  // Initial load when application changes
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data, error } =
+        await getSpacesBySpaceIdCvTrackerByApplicationIdCvs({
+          path: { spaceId, applicationId },
+        });
+      if (cancelled) return;
+
+      if (error || !data) {
+        setFeedback({
+          severity: "error",
+          message:
+            (error as ProblemDetails)?.detail ??
+            "Failed to load generated CVs.",
+        });
+      } else {
+        setCvs(data);
+        hadInProgressRef.current = data.some(
+          (c) => c.status && IN_PROGRESS_STATUSES.has(c.status),
+        );
+      }
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [spaceId, applicationId]);
+
+  // Poll every 2.5s while any CV generation job is running
+  useEffect(() => {
+    if (!hasInProgress) return;
+
+    const timer = window.setInterval(async () => {
+      const { data } = await getSpacesBySpaceIdCvTrackerByApplicationIdCvs({
+        path: { spaceId, applicationId },
+      });
+      if (!data) return;
+
+      setCvs(data);
+      const stillRunning = data.some(
+        (c) => c.status && IN_PROGRESS_STATUSES.has(c.status),
+      );
+      if (hadInProgressRef.current && !stillRunning) {
+        hadInProgressRef.current = false;
+        onGenerationCompleted?.();
+      }
+    }, 2500);
+
+    return () => window.clearInterval(timer);
+  }, [hasInProgress, spaceId, applicationId, onGenerationCompleted]);
+
+  const handleRefresh = async () => {
+    setLoading(true);
+    const { data, error } = await getSpacesBySpaceIdCvTrackerByApplicationIdCvs(
+      {
+        path: { spaceId, applicationId },
+      },
+    );
+    if (!error && data) {
+      setCvs(data);
+    }
+    setLoading(false);
+  };
+
+  const handleGenerate = async () => {
+    setEnqueuing(true);
+    setFeedback(null);
+    try {
+      const { data, error } =
+        await postSpacesBySpaceIdCvTrackerByApplicationIdGenerateCv({
+          path: { spaceId, applicationId },
+          body: {
+            customInstructions: customInstructions.trim() || null,
+          },
+        });
+
+      if (error || !data) {
+        setFeedback({
+          severity: "error",
+          message:
+            (error as ProblemDetails)?.detail ??
+            "Failed to enqueue CV generation job.",
+        });
+        return;
+      }
+
+      hadInProgressRef.current = true;
+      setCvs((prev) => [data, ...prev]);
+      setCustomInstructions("");
+      setFeedback({
+        severity: "info",
+        message: `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
+      });
+    } finally {
+      setEnqueuing(false);
+    }
+  };
+
+  const handleOpenPreview = async (cvId: string) => {
+    setPreviewOpen(true);
+    setPreviewTab(0);
+    setPreviewLoading(true);
+    setPreviewDetail(null);
+
+    const { data, error } =
+      await getSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId({
+        path: { spaceId, applicationId, cvId },
+      });
+
+    if (error || !data) {
+      setFeedback({
+        severity: "error",
+        message:
+          (error as ProblemDetails)?.detail ?? "Failed to load CV preview.",
+      });
+      setPreviewOpen(false);
+    } else {
+      setPreviewDetail(data);
+    }
+    setPreviewLoading(false);
+  };
+
+  const handleDownloadPdf = async (cvId: string, version?: number) => {
+    setDownloadingId(cvId);
+    setFeedback(null);
+    try {
+      const response = await client.instance.get<Blob>(
+        `/Spaces/${spaceId}/CvTracker/${applicationId}/Cvs/${cvId}/Download`,
+        { responseType: "blob" },
+      );
+
+      const blobUrl = URL.createObjectURL(response.data);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = `${employerName.replace(/\s+/g, "_")}_CV_v${version ?? 1}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      setFeedback({
+        severity: "error",
+        message: "Failed to download PDF for this CV version.",
+      });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const handleDeleteVersion = async (cvId: string) => {
+    setDeletingId(cvId);
+    setFeedback(null);
+    try {
+      const { error } =
+        await deleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId({
+          path: { spaceId, applicationId, cvId },
+        });
+      if (error) {
+        setFeedback({
+          severity: "error",
+          message:
+            (error as ProblemDetails)?.detail ??
+            "Failed to delete CV version.",
+        });
+        return;
+      }
+      setCvs((prev) => prev.filter((c) => c.id !== cvId));
+      if (previewDetail?.id === cvId) {
+        setPreviewOpen(false);
+        setPreviewDetail(null);
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handlePrintIframe = () => {
+    iframeRef.current?.contentWindow?.print();
+  };
+
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Stack spacing={1.75}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ justifyContent: "space-between", alignItems: "center" }}
+          >
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+              <AutoAwesomeIcon color="secondary" fontSize="small" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                Personalized CV ({cvs.length})
+              </Typography>
+            </Stack>
+            <Tooltip title="Refresh CV versions">
+              <span>
+                <IconButton
+                  size="small"
+                  disabled={loading}
+                  onClick={() => void handleRefresh()}
+                >
+                  <RefreshIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Stack>
+
+          <TextField
+            size="small"
+            fullWidth
+            multiline
+            minRows={2}
+            label="Extra Instructions for Generation (optional)"
+            placeholder="e.g. Keep strictly 1 page, highlight distributed .NET systems, subtle navy accents..."
+            value={customInstructions}
+            onChange={(e) => setCustomInstructions(e.target.value)}
+          />
+
+          <Button
+            variant="contained"
+            color="secondary"
+            startIcon={
+              enqueuing ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <AutoAwesomeIcon />
+              )
+            }
+            disabled={enqueuing}
+            onClick={() => void handleGenerate()}
+          >
+            {cvs.length > 0 ? "Regenerate Personalized CV" : "Generate Personalized CV"}
+          </Button>
+
+          {feedback && (
+            <Alert
+              severity={feedback.severity}
+              onClose={() => setFeedback(null)}
+            >
+              {feedback.message}
+            </Alert>
+          )}
+
+          {loading && (
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ py: 1, alignItems: "center" }}
+            >
+              <CircularProgress size={18} />
+              <Typography variant="caption" color="text.secondary">
+                Loading CV versions...
+              </Typography>
+            </Stack>
+          )}
+
+          {!loading && cvs.length === 0 && (
+            <Typography variant="caption" color="text.secondary">
+              No tailored CVs generated yet. Click above to run the Heavy →
+              Workhorse AI pipeline via Hangfire.
+            </Typography>
+          )}
+
+          {!loading && cvs.length > 0 && (
+            <Stack spacing={1.25}>
+              {cvs.map((cv) => {
+                const status = cv.status ?? "Pending";
+                const running = IN_PROGRESS_STATUSES.has(status);
+                return (
+                  <Paper key={cv.id} variant="outlined" sx={{ p: 1.25 }}>
+                    <Stack spacing={1}>
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          sx={{ alignItems: "center", flexWrap: "wrap" }}
+                        >
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            v{cv.version}
+                          </Typography>
+                          <Chip
+                            size="small"
+                            label={STATUS_LABELS[status]}
+                            color={STATUS_COLORS[status]}
+                          />
+                        </Stack>
+
+                        <Stack direction="row" spacing={0.25}>
+                          {cv.hasHtml && cv.id && (
+                            <Tooltip title="Preview CV & Blueprint">
+                              <IconButton
+                                size="small"
+                                color="primary"
+                                onClick={() => void handleOpenPreview(cv.id!)}
+                              >
+                                <PreviewIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {cv.hasPdf && cv.id && (
+                            <Tooltip title="Download PDF">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color="success"
+                                  disabled={downloadingId === cv.id}
+                                  onClick={() =>
+                                    void handleDownloadPdf(cv.id!, cv.version)
+                                  }
+                                >
+                                  <DownloadIcon fontSize="small" />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
+                          {cv.id && (
+                            <Tooltip title="Delete Version">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  disabled={deletingId === cv.id || running}
+                                  onClick={() =>
+                                    void handleDeleteVersion(cv.id!)
+                                  }
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
+                        </Stack>
+                      </Stack>
+
+                      {running && <LinearProgress />}
+
+                      <Typography variant="caption" color="text.secondary">
+                        {cv.createdAt
+                          ? new Date(cv.createdAt).toLocaleString()
+                          : ""}
+                        {cv.heavyModelUsed ? ` · Heavy: ${cv.heavyModelUsed}` : ""}
+                        {cv.workhorseModelUsed
+                          ? ` · Workhorse: ${cv.workhorseModelUsed}`
+                          : ""}
+                      </Typography>
+
+                      {cv.customInstructions && (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ fontStyle: "italic" }}
+                        >
+                          &ldquo;{cv.customInstructions}&rdquo;
+                        </Typography>
+                      )}
+
+                      {cv.errorMessage && (
+                        <Alert
+                          severity={status === "Failed" ? "error" : "warning"}
+                          sx={{ py: 0.25 }}
+                        >
+                          <Typography variant="caption">
+                            {cv.errorMessage}
+                          </Typography>
+                        </Alert>
+                      )}
+                    </Stack>
+                  </Paper>
+                );
+              })}
+            </Stack>
+          )}
+        </Stack>
+      </CardContent>
+
+      {/* Live Preview & Blueprint Modal */}
+      <Dialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        fullWidth
+        maxWidth="lg"
+      >
+        <DialogTitle>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ justifyContent: "space-between", alignItems: "center" }}
+          >
+            <Typography variant="h6">
+              {employerName} — Tailored CV{" "}
+              {previewDetail?.version ? `v${previewDetail.version}` : ""}
+            </Typography>
+            <IconButton onClick={() => setPreviewOpen(false)}>
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+        </DialogTitle>
+
+        <Divider />
+
+        <Tabs
+          value={previewTab}
+          onChange={(_, next: number) => setPreviewTab(next)}
+          sx={{ px: 2, borderBottom: 1, borderColor: "divider" }}
+        >
+          <Tab
+            icon={<PreviewIcon fontSize="small" />}
+            iconPosition="start"
+            label="Rendered CV Preview"
+          />
+          <Tab
+            icon={<CodeIcon fontSize="small" />}
+            iconPosition="start"
+            label="Heavy Model Blueprint (JSON)"
+          />
+        </Tabs>
+
+        <DialogContent sx={{ p: 0, height: "75vh" }}>
+          {previewLoading && (
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{
+                height: "100%",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <CircularProgress size={24} />
+              <Typography color="text.secondary">
+                Loading CV preview...
+              </Typography>
+            </Stack>
+          )}
+
+          {!previewLoading && previewDetail && previewTab === 0 && (
+            <Box sx={{ width: "100%", height: "100%", bgcolor: "#e2e8f0", p: 2 }}>
+              <iframe
+                ref={iframeRef}
+                title="Tailored CV Preview"
+                sandbox="allow-same-origin allow-modals"
+                srcDoc={previewDetail.renderedHtml ?? ""}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                  backgroundColor: "#ffffff",
+                  borderRadius: 4,
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+                }}
+              />
+            </Box>
+          )}
+
+          {!previewLoading && previewDetail && previewTab === 1 && (
+            <Box
+              component="pre"
+              sx={{
+                m: 0,
+                p: 2,
+                height: "100%",
+                overflow: "auto",
+                fontSize: "0.82rem",
+                fontFamily: "monospace",
+              }}
+            >
+              {previewDetail.heavyBlueprintJson || "No blueprint recorded."}
+            </Box>
+          )}
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={() => setPreviewOpen(false)}>Close</Button>
+          {previewDetail?.renderedHtml && (
+            <Button
+              variant="outlined"
+              startIcon={<PrintIcon />}
+              onClick={handlePrintIframe}
+            >
+              Print / Save PDF
+            </Button>
+          )}
+          {previewDetail?.hasPdf && previewDetail.id && (
+            <Button
+              variant="contained"
+              startIcon={<DownloadIcon />}
+              disabled={downloadingId === previewDetail.id}
+              onClick={() =>
+                void handleDownloadPdf(previewDetail.id!, previewDetail.version)
+              }
+            >
+              Download PDF
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+    </Card>
+  );
+};
+
+export default GeneratedCvPanel;

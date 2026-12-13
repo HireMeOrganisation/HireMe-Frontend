@@ -2,8 +2,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
   CircularProgress,
   Dialog,
@@ -33,7 +31,6 @@ import {
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -54,6 +51,7 @@ import {
   type ProblemDetails,
 } from "../../api";
 import useSpaceStoreShallow from "../../stores/spaceState.ts";
+import GeneratedCvPanel from "../../components/GeneratedCvPanel.tsx";
 
 const ALL_STATUSES: CvApplicationStatus[] = [
   "Draft",
@@ -785,38 +783,16 @@ export const SpaceCvTracker = () => {
               )}
             </Stack>
 
-            {/* Personalized CV Panel (Wired in Phase 5) */}
-            <Card variant="outlined">
-              <CardContent>
-                <Stack spacing={1.25}>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Stack
-                      direction="row"
-                      spacing={0.75}
-                      sx={{ alignItems: "center" }}
-                    >
-                      <AutoAwesomeIcon color="secondary" fontSize="small" />
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                        Personalized CV
-                      </Typography>
-                    </Stack>
-                    <Chip label="Phase 5" size="small" variant="outlined" />
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary">
-                    Heavy + Workhorse AI tailored CV generation, version
-                    history, live preview, and Playwright PDF export will appear
-                    right here in Phase 5.
-                  </Typography>
-                </Stack>
-              </CardContent>
-            </Card>
+            {/* Personalized CV Two-Tier AI Panel */}
+            {spaceId && selectedApp.id && (
+              <GeneratedCvPanel
+                key={selectedApp.id}
+                spaceId={spaceId}
+                applicationId={selectedApp.id}
+                employerName={selectedApp.employerName ?? "Employer"}
+                onGenerationCompleted={() => void fetchApplications()}
+              />
+            )}
 
             {selectedApp.jobDescription && (
               <Box>

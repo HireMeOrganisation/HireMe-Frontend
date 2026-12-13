@@ -8,6 +8,16 @@ export type AddSpaceModRequest = {
     usernameOrEmail?: string | null;
 };
 
+export type AiAssistProfileRequest = {
+    rawCvText?: string | null;
+    desiredStyleNotes?: string | null;
+};
+
+export type AiAssistProfileResponse = {
+    profileData?: SpaceProfileData;
+    aiStyleGuidance?: string | null;
+};
+
 export type AiConnectionTestResult = {
     success?: boolean;
     message?: string | null;
@@ -143,6 +153,46 @@ export type EducationItem = {
     startDate?: string | null;
     endDate?: string | null;
     details?: string | null;
+};
+
+export type EnqueueCvGenerationRequest = {
+    customInstructions?: string | null;
+};
+
+export type GeneratedCvDetailDto = {
+    id?: string;
+    cvApplicationId?: string;
+    version?: number;
+    status?: GeneratedCvStatus;
+    hangfireJobId?: string | null;
+    customInstructions?: string | null;
+    heavyModelUsed?: string | null;
+    workhorseModelUsed?: string | null;
+    hasHtml?: boolean;
+    hasPdf?: boolean;
+    heavyBlueprintJson?: string | null;
+    renderedHtml?: string | null;
+    errorMessage?: string | null;
+    createdAt?: string;
+    completedAt?: string | null;
+};
+
+export type GeneratedCvStatus = 'Pending' | 'FetchingJob' | 'Planning' | 'Generating' | 'RenderingPdf' | 'Completed' | 'Failed';
+
+export type GeneratedCvSummaryDto = {
+    id?: string;
+    cvApplicationId?: string;
+    version?: number;
+    status?: GeneratedCvStatus;
+    hangfireJobId?: string | null;
+    customInstructions?: string | null;
+    heavyModelUsed?: string | null;
+    workhorseModelUsed?: string | null;
+    hasHtml?: boolean;
+    hasPdf?: boolean;
+    errorMessage?: string | null;
+    createdAt?: string;
+    completedAt?: string | null;
 };
 
 export type HangfireSessionResponse = {
@@ -1105,6 +1155,167 @@ export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses = {
 
 export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponse = PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses[keyof PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusResponses];
 
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Cvs';
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsError = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsErrors[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsErrors];
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsResponses = {
+    /**
+     * OK
+     */
+    200: Array<GeneratedCvSummaryDto>;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsResponse = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsResponses[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsResponses];
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+        cvId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Cvs/{cvId}';
+};
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdError = DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors[keyof DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors];
+
+export type DeleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+        cvId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Cvs/{cvId}';
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdError = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdErrors];
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdResponses = {
+    /**
+     * OK
+     */
+    200: GeneratedCvDetailDto;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdResponse = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdResponses[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdResponses];
+
+export type PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvData = {
+    body?: EnqueueCvGenerationRequest;
+    path: {
+        spaceId: string;
+        applicationId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/GenerateCv';
+};
+
+export type PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvError = PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvErrors[keyof PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvErrors];
+
+export type PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvResponses = {
+    /**
+     * OK
+     */
+    200: GeneratedCvSummaryDto;
+};
+
+export type PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvResponse = PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvResponses[keyof PostSpacesBySpaceIdCvTrackerByApplicationIdGenerateCvResponses];
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        applicationId: string;
+        cvId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/{applicationId}/Cvs/{cvId}/Download';
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadError = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadErrors[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadErrors];
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponse = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses];
+
 export type GetSpacesMyData = {
     body?: never;
     path?: never;
@@ -1260,6 +1471,41 @@ export type PutSpacesBySpaceIdDataResponses = {
 };
 
 export type PutSpacesBySpaceIdDataResponse = PutSpacesBySpaceIdDataResponses[keyof PutSpacesBySpaceIdDataResponses];
+
+export type PostSpacesBySpaceIdAiAssistProfileData = {
+    body?: AiAssistProfileRequest;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/AiAssistProfile';
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileError = PostSpacesBySpaceIdAiAssistProfileErrors[keyof PostSpacesBySpaceIdAiAssistProfileErrors];
+
+export type PostSpacesBySpaceIdAiAssistProfileResponses = {
+    /**
+     * OK
+     */
+    200: AiAssistProfileResponse;
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileResponse = PostSpacesBySpaceIdAiAssistProfileResponses[keyof PostSpacesBySpaceIdAiAssistProfileResponses];
 
 export type GetSpacesBySpaceIdAccessData = {
     body?: never;
