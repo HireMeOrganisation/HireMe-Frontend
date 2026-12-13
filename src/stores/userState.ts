@@ -1,6 +1,6 @@
 import { create } from "zustand/react";
 import { useShallow } from "zustand/react/shallow";
-import { getAuthInfo } from "../api";
+import { getAuthInfo, postAdminHangfireClearSession } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5176";
 
@@ -70,6 +70,7 @@ export const useUserStore = create<UserState>((set) => ({
   },
   logout: () => {
     localStorage.removeItem("token");
+    void postAdminHangfireClearSession({ withCredentials: true });
     set({
       id: null,
       username: null,

@@ -62,7 +62,6 @@ export type AppConfigurationDto = {
     auth?: AuthConfigDto;
     heavyAi?: AiSlotConfigDto;
     workhorseAi?: AiSlotConfigDto;
-    inboundEmail?: InboundEmailConfigDto;
 };
 
 export type AuthConfigDto = {
@@ -85,15 +84,9 @@ export type CreateUserRequest = {
     isOp?: boolean;
 };
 
-export type InboundEmailConfigDto = {
-    enabled?: boolean;
-    baseAddress?: string | null;
-    imapHost?: string | null;
-    imapPort?: number;
-    useSsl?: boolean;
-    username?: string | null;
-    hasPassword?: boolean;
-    pollIntervalMinutes?: number;
+export type HangfireSessionResponse = {
+    dashboardUrl?: string | null;
+    expiresAtUtc?: string;
 };
 
 export type LoginRequest = {
@@ -179,18 +172,6 @@ export type UpdateCredentialsResponse = {
     success?: boolean;
     resultMessage?: string | null;
     newToken?: string | null;
-};
-
-export type UpdateInboundEmailRequest = {
-    enabled?: boolean;
-    baseAddress?: string | null;
-    imapHost?: string | null;
-    imapPort?: number;
-    useSsl?: boolean;
-    username?: string | null;
-    password?: string | null;
-    clearPassword?: boolean;
-    pollIntervalMinutes?: number;
 };
 
 export type UserDto = {
@@ -302,21 +283,44 @@ export type PostAdminConfigTestAiSlotResponses = {
 
 export type PostAdminConfigTestAiSlotResponse = PostAdminConfigTestAiSlotResponses[keyof PostAdminConfigTestAiSlotResponses];
 
-export type PostAdminConfigUpdateInboundEmailData = {
-    body?: UpdateInboundEmailRequest;
+export type PostAdminHangfireCreateSessionData = {
+    body?: never;
     path?: never;
     query?: never;
-    url: '/AdminConfig/UpdateInboundEmail';
+    url: '/AdminHangfire/CreateSession';
 };
 
-export type PostAdminConfigUpdateInboundEmailResponses = {
+export type PostAdminHangfireCreateSessionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetails;
+};
+
+export type PostAdminHangfireCreateSessionError = PostAdminHangfireCreateSessionErrors[keyof PostAdminHangfireCreateSessionErrors];
+
+export type PostAdminHangfireCreateSessionResponses = {
     /**
      * OK
      */
-    200: InboundEmailConfigDto;
+    200: HangfireSessionResponse;
 };
 
-export type PostAdminConfigUpdateInboundEmailResponse = PostAdminConfigUpdateInboundEmailResponses[keyof PostAdminConfigUpdateInboundEmailResponses];
+export type PostAdminHangfireCreateSessionResponse = PostAdminHangfireCreateSessionResponses[keyof PostAdminHangfireCreateSessionResponses];
+
+export type PostAdminHangfireClearSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/AdminHangfire/ClearSession';
+};
+
+export type PostAdminHangfireClearSessionResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetAdminUsersListData = {
     body?: never;
