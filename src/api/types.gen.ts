@@ -82,6 +82,7 @@ export type AuthConfigDto = {
     enableUserLogin?: boolean;
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
+    maxProfileImportFileSizeMb?: number;
 };
 
 export type CertificationItem = {
@@ -232,6 +233,7 @@ export type PublicSettingsResponse = {
     enableUserLogin?: boolean;
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
+    maxProfileImportFileSizeMb?: number;
 };
 
 export type RegisterRequest = {
@@ -1506,6 +1508,45 @@ export type PostSpacesBySpaceIdAiAssistProfileResponses = {
 };
 
 export type PostSpacesBySpaceIdAiAssistProfileResponse = PostSpacesBySpaceIdAiAssistProfileResponses[keyof PostSpacesBySpaceIdAiAssistProfileResponses];
+
+export type PostSpacesBySpaceIdAiAssistProfileFromFilesData = {
+    body?: {
+        files?: Array<Blob | File>;
+        rawCvText?: string;
+        desiredStyleNotes?: string;
+    };
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/AiAssistProfileFromFiles';
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileFromFilesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileFromFilesError = PostSpacesBySpaceIdAiAssistProfileFromFilesErrors[keyof PostSpacesBySpaceIdAiAssistProfileFromFilesErrors];
+
+export type PostSpacesBySpaceIdAiAssistProfileFromFilesResponses = {
+    /**
+     * OK
+     */
+    200: AiAssistProfileResponse;
+};
+
+export type PostSpacesBySpaceIdAiAssistProfileFromFilesResponse = PostSpacesBySpaceIdAiAssistProfileFromFilesResponses[keyof PostSpacesBySpaceIdAiAssistProfileFromFilesResponses];
 
 export type GetSpacesBySpaceIdAccessData = {
     body?: never;

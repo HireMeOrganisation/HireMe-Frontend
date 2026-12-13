@@ -10,6 +10,7 @@ type PageState = {
   enableUserLogin: boolean;
   enableTurnstile: boolean;
   enablePasswordReset: boolean;
+  maxProfileImportFileSizeMb: number;
   fetchPublicSettings: () => Promise<void>;
 };
 
@@ -29,14 +30,16 @@ export const usePageStore = create<PageState>((set) => ({
   enableUserLogin: false,
   enableTurnstile: false,
   enablePasswordReset: false,
+  maxProfileImportFileSizeMb: 25,
   fetchPublicSettings: async () => {
-    const { data, error } = await getAuthGetPublicSettings();
+    const { data } = await getAuthGetPublicSettings();
     if (data) {
       set({
-        enableUserRegistration: data.enableUserRegistration,
-        enableUserLogin: data.enableUserLogin,
-        enableTurnstile: data.enableTurnstile,
-        enablePasswordReset: data.enablePasswordReset,
+        enableUserRegistration: Boolean(data.enableUserRegistration),
+        enableUserLogin: Boolean(data.enableUserLogin),
+        enableTurnstile: Boolean(data.enableTurnstile),
+        enablePasswordReset: Boolean(data.enablePasswordReset),
+        maxProfileImportFileSizeMb: data.maxProfileImportFileSizeMb ?? 25,
       });
     }
   },

@@ -2,20 +2,22 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardActions,
-  CardContent,
   Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
-  Grid,
   IconButton,
   InputAdornment,
+  Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
   Tooltip,
   Typography,
@@ -23,7 +25,6 @@ import {
 import AddCircleIcon from "@mui/icons-material/AddCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
 import MailIcon from "@mui/icons-material/Mail";
-import PersonIcon from "@mui/icons-material/Person";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -149,7 +150,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
   };
 
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={2}>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1.5}
@@ -221,207 +222,183 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
         </Alert>
       )}
 
-      {loading && (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{ py: 6, justifyContent: "center", alignItems: "center" }}
-        >
-          <CircularProgress size={24} />
-          <Typography color="text.secondary">Loading spaces...</Typography>
-        </Stack>
-      )}
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Space / Profile</TableCell>
+              <TableCell>Contact Email</TableCell>
+              <TableCell>Owner</TableCell>
+              <TableCell>Access</TableCell>
+              <TableCell>Updated</TableCell>
+              <TableCell align="right">Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading && (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                  <CircularProgress size={24} />
+                </TableCell>
+              </TableRow>
+            )}
 
-      {!loading && spaces.length === 0 && (
-        <Card variant="outlined">
-          <CardContent>
-            <Stack
-              spacing={1.5}
-              sx={{ py: 4, alignItems: "center", textAlign: "center" }}
-            >
-              <Typography variant="h6">No spaces found</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {mode === "my"
-                  ? "Create your first space (person profile) to start tracking applications and generating tailored CVs."
-                  : "No spaces exist in the system matching your query."}
-              </Typography>
-              {mode === "my" && (
-                <Button
-                  variant="contained"
-                  startIcon={<AddCircleIcon />}
-                  onClick={() => navigate("/dashboard/spaces/new")}
-                >
-                  Create New Space
-                </Button>
-              )}
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
+            {!loading && spaces.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 5 }}>
+                  <Stack spacing={1.25} sx={{ alignItems: "center" }}>
+                    <Typography variant="body1" color="text.secondary">
+                      {mode === "my"
+                        ? "You don't have any spaces yet."
+                        : "No spaces found matching your query."}
+                    </Typography>
+                    {mode === "my" && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        startIcon={<AddCircleIcon />}
+                        onClick={() => navigate("/dashboard/spaces/new")}
+                      >
+                        Create New Space
+                      </Button>
+                    )}
+                  </Stack>
+                </TableCell>
+              </TableRow>
+            )}
 
-      {!loading && spaces.length > 0 && (
-        <Grid container spacing={2}>
-          {spaces.map((space) => {
-            const roleChip = getRoleChipProps(space.currentUserRole);
-            return (
-              <Grid key={space.id} size={{ xs: 12, md: 6, xl: 4 }}>
-                <Card
-                  variant="outlined"
-                  sx={{
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <CardContent sx={{ flex: 1 }}>
-                    <Stack spacing={1.25}>
+            {!loading &&
+              spaces.map((space) => {
+                const roleChip = getRoleChipProps(space.currentUserRole);
+                return (
+                  <TableRow
+                    key={space.id}
+                    hover
+                    sx={{ cursor: "pointer" }}
+                    onClick={() =>
+                      navigate(`/dashboard/space/${space.id}/cv-tracker`)
+                    }
+                  >
+                    <TableCell>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {space.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {space.fullName}
+                          {space.description ? ` · ${space.description}` : ""}
+                        </Typography>
+                      </Stack>
+                    </TableCell>
+
+                    <TableCell>
+                      <Typography variant="body2" color="text.secondary">
+                        {space.contactEmail || "—"}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2">
+                          {space.ownerUsername}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {space.modCount ?? 0} mod
+                          {(space.modCount ?? 0) === 1 ? "" : "s"}
+                        </Typography>
+                      </Stack>
+                    </TableCell>
+
+                    <TableCell>
+                      <Chip
+                        size="small"
+                        color={roleChip.color}
+                        label={roleChip.label}
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <Typography variant="caption" color="text.secondary">
+                        {space.updatedAt
+                          ? new Date(space.updatedAt).toLocaleDateString()
+                          : "—"}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell
+                      align="right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <Stack
                         direction="row"
-                        spacing={1}
+                        spacing={0.5}
                         sx={{
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
+                          justifyContent: "flex-end",
+                          alignItems: "center",
                         }}
                       >
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography variant="h6" noWrap>
-                            {space.name}
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            noWrap
-                          >
-                            {space.fullName}
-                          </Typography>
-                        </Box>
-                        <Chip
-                          size="small"
-                          color={roleChip.color}
-                          label={roleChip.label}
-                        />
-                      </Stack>
-
-                      {space.description && (
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {space.description}
-                        </Typography>
-                      )}
-
-                      <Divider />
-
-                      <Stack spacing={0.5}>
-                        <Stack
-                          direction="row"
-                          spacing={0.75}
-                          sx={{ alignItems: "center" }}
-                        >
-                          <PersonIcon fontSize="small" color="action" />
-                          <Typography variant="caption" color="text.secondary">
-                            Owner: <strong>{space.ownerUsername}</strong> ·{" "}
-                            {space.modCount ?? 0} mod
-                            {(space.modCount ?? 0) === 1 ? "" : "s"}
-                          </Typography>
-                        </Stack>
-                        {space.contactEmail && (
-                          <Stack
-                            direction="row"
-                            spacing={0.75}
-                            sx={{ alignItems: "center" }}
-                          >
-                            <MailIcon fontSize="small" color="action" />
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              noWrap
-                            >
-                              {space.contactEmail}
-                            </Typography>
-                          </Stack>
-                        )}
-                      </Stack>
-                    </Stack>
-                  </CardContent>
-
-                  <Divider />
-
-                  <CardActions
-                    sx={{
-                      justifyContent: "space-between",
-                      px: 1.5,
-                      py: 1,
-                    }}
-                  >
-                    <Button
-                      size="small"
-                      variant="contained"
-                      startIcon={<WorkHistoryIcon />}
-                      onClick={() =>
-                        navigate(`/dashboard/space/${space.id}/cv-tracker`)
-                      }
-                    >
-                      Open
-                    </Button>
-
-                    <Stack direction="row" spacing={0.25}>
-                      <Tooltip title="Profile Data">
-                        <IconButton
-                          size="small"
-                          onClick={() =>
-                            navigate(`/dashboard/space/${space.id}/data`)
-                          }
-                        >
-                          <StorageIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Mailbox">
-                        <IconButton
-                          size="small"
-                          onClick={() =>
-                            navigate(`/dashboard/space/${space.id}/mailbox`)
-                          }
-                        >
-                          <MailIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Space Access">
-                        <IconButton
-                          size="small"
-                          onClick={() =>
-                            navigate(`/dashboard/space/${space.id}/access`)
-                          }
-                        >
-                          <SecurityIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      {space.canDelete && (
-                        <Tooltip title="Delete Space">
+                        <Tooltip title="CV Tracker">
                           <IconButton
                             size="small"
-                            color="error"
-                            onClick={() => setDeleteTarget(space)}
+                            color="primary"
+                            onClick={() =>
+                              navigate(
+                                `/dashboard/space/${space.id}/cv-tracker`,
+                              )
+                            }
                           >
-                            <DeleteIcon fontSize="small" />
+                            <WorkHistoryIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                      )}
-                    </Stack>
-                  </CardActions>
-                </Card>
-              </Grid>
-            );
-          })}
-        </Grid>
-      )}
+                        <Tooltip title="Profile Data">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              navigate(`/dashboard/space/${space.id}/data`)
+                            }
+                          >
+                            <StorageIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Mailbox">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              navigate(`/dashboard/space/${space.id}/mailbox`)
+                            }
+                          >
+                            <MailIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Space Access">
+                          <IconButton
+                            size="small"
+                            onClick={() =>
+                              navigate(`/dashboard/space/${space.id}/access`)
+                            }
+                          >
+                            <SecurityIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        {space.canDelete && (
+                          <Tooltip title="Delete Space">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={() => setDeleteTarget(space)}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <Dialog
         open={Boolean(deleteTarget)}

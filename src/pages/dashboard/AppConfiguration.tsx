@@ -12,6 +12,7 @@ import {
   Switch,
   Tab,
   Tabs,
+  TextField,
   Typography,
 } from "@mui/material";
 import PsychologyIcon from "@mui/icons-material/Psychology";
@@ -41,6 +42,8 @@ export const AppConfiguration = () => {
   const [enableLogin, setEnableLogin] = useState<boolean>(true);
   const [enableTurnstile, setEnableTurnstile] = useState<boolean>(true);
   const [enablePasswordReset, setEnablePasswordReset] = useState<boolean>(true);
+  const [maxProfileImportFileSizeMb, setMaxProfileImportFileSizeMb] =
+    useState<number>(25);
   const [savingAuth, setSavingAuth] = useState<boolean>(false);
   const [authFeedback, setAuthFeedback] = useState<{
     severity: "success" | "error";
@@ -64,6 +67,7 @@ export const AppConfiguration = () => {
       setEnableLogin(Boolean(data.auth?.enableUserLogin));
       setEnableTurnstile(Boolean(data.auth?.enableTurnstile));
       setEnablePasswordReset(Boolean(data.auth?.enablePasswordReset));
+      setMaxProfileImportFileSizeMb(data.auth?.maxProfileImportFileSizeMb ?? 25);
       setLoading(false);
     })();
     return () => {
@@ -81,21 +85,23 @@ export const AppConfiguration = () => {
           enableUserLogin: enableLogin,
           enableTurnstile,
           enablePasswordReset,
+          maxProfileImportFileSizeMb,
         },
       });
 
       if (error || !data) {
         setAuthFeedback({
           severity: "error",
-          message: "Failed to save authentication settings.",
+          message: "Failed to save settings.",
         });
         return;
       }
 
+      setMaxProfileImportFileSizeMb(data.maxProfileImportFileSizeMb ?? maxProfileImportFileSizeMb);
       await fetchPublicSettings();
       setAuthFeedback({
         severity: "success",
-        message: "Authentication & security settings saved.",
+        message: "General & security settings saved.",
       });
     } finally {
       setSavingAuth(false);
@@ -122,7 +128,7 @@ export const AppConfiguration = () => {
         <Tab
           icon={<SecurityIcon fontSize="small" />}
           iconPosition="start"
-          label="Auth & Security"
+          label="General & Security"
         />
         <Tab
           icon={<PsychologyIcon fontSize="small" />}
@@ -190,6 +196,28 @@ export const AppConfiguration = () => {
                 label="Require Cloudflare Turnstile Verification"
               />
 
+              <Divider />
+
+              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                Uploads
+              </Typography>
+
+              <TextField
+                label="Max Profile Import File Size (MB)"
+                type="number"
+                size="small"
+                fullWidth
+                value={maxProfileImportFileSizeMb}
+                onChange={(e) => {
+                  const parsed = Number(e.target.value);
+                  setMaxProfileImportFileSizeMb(
+                    Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
+                  );
+                }}
+                slotProps={{ htmlInput: { min: 0 } }}
+                helperText="Maximum size per uploaded PDF, TXT, or ZIP file in Space Data AI Import (0 = unlimited)."
+              />
+
               {authFeedback && (
                 <Alert
                   severity={authFeedback.severity}
@@ -208,7 +236,7 @@ export const AppConfiguration = () => {
                     savingAuth ? <CircularProgress size={16} /> : <SaveIcon />
                   }
                 >
-                  Save Auth Settings
+                  Save Settings
                 </Button>
               </Box>
             </Stack>

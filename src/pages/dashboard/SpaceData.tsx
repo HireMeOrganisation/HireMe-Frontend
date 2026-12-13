@@ -26,8 +26,10 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import BuildIcon from "@mui/icons-material/Build";
+import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
 import PersonIcon from "@mui/icons-material/Person";
 import SaveIcon from "@mui/icons-material/Save";
 import SchoolIcon from "@mui/icons-material/School";
@@ -36,8 +38,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import {
   getSpacesBySpaceId,
-  postSpacesBySpaceIdAiAssistProfile,
   putSpacesBySpaceIdData,
+  type AiAssistProfileResponse,
   type CertificationItem,
   type EducationItem,
   type LanguageItem,
@@ -47,7 +49,9 @@ import {
   type SpaceProfileData,
   type WorkExperienceItem,
 } from "../../api";
+import { client } from "../../api/client.gen";
 import useSpaceStoreShallow from "../../stores/spaceState.ts";
+import usePageStoreShallow from "../../stores/pageState.ts";
 
 const emptyProfile = (): SpaceProfileData => ({
   headline: "",
@@ -71,6 +75,9 @@ export const SpaceData = () => {
   const [setCurrentSpace] = useSpaceStoreShallow((state) => [
     state.setCurrentSpace,
   ]);
+  const [maxProfileImportFileSizeMb] = usePageStoreShallow((state) => [
+    state.maxProfileImportFileSizeMb,
+  ]);
 
   const [tab, setTab] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -89,6 +96,7 @@ export const SpaceData = () => {
   const [copiedAlias, setCopiedAlias] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [assistOpen, setAssistOpen] = useState<boolean>(false);
+  const [assistFiles, setAssistFiles] = useState<File[]>([]);
   const [rawCvText, setRawCvText] = useState<string>("");
   const [desiredStyleNotes, setDesiredStyleNotes] = useState<string>("");
   const [runningAssist, setRunningAssist] = useState<boolean>(false);
@@ -176,27 +184,68 @@ export const SpaceData = () => {
     }
   };
 
-  const handleRunAiAssist = async () => {
-    if (!spaceId || !rawCvText.trim()) return;
-    setRunningAssist(true);
-    setAssistError(null);
-    try {
-      const { data, error } = await postSpacesBySpaceIdAiAssistProfile({
-        path: { spaceId },
-        body: {
-          rawCvText: rawCvText.trim(),
-          desiredStyleNotes: desiredStyleNotes.trim() || null,
-        },
-      });
-
-      if (error || !data) {
+  const handleSelectAssistFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const incoming = Array.from(fileList);
+    if (maxProfileImportFileSizeMb > 0) {
+      const maxBytes = maxProfileImportFileSizeMb * 1024 * 1024;
+      const oversized = incoming.find((f) => f.size > maxBytes);
+      if (oversized) {
         setAssistError(
-          (error as ProblemDetails)?.detail ??
-            "Heavy AI model failed to parse profile text.",
+          `File '${oversized.name}' exceeds the configured ${maxProfileImportFileSizeMb} MB limit.`,
         );
         return;
       }
+    }
+    setAssistError(null);
+    setAssistFiles((prev) => {
+      const merged = [...prev];
+      for (const f of incoming) {
+        if (
+          !merged.some(
+            (existing) => existing.name === f.name && existing.size === f.size,
+          )
+        ) {
+          merged.push(f);
+        }
+      }
+      return merged;
+    });
+  };
 
+  const handleRemoveAssistFile = (index: number) => {
+    setAssistFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleRunAiAssist = async () => {
+    if (!spaceId || (assistFiles.length === 0 && !rawCvText.trim())) return;
+    setRunningAssist(true);
+    setAssistError(null);
+    try {
+      const formData = new FormData();
+      for (const file of assistFiles) {
+        formData.append("files", file);
+      }
+      if (rawCvText.trim()) {
+        formData.append("rawCvText", rawCvText.trim());
+      }
+      if (desiredStyleNotes.trim()) {
+        formData.append("desiredStyleNotes", desiredStyleNotes.trim());
+      }
+
+      const response = await client.instance.post<AiAssistProfileResponse>(
+        `/Spaces/${spaceId}/AiAssistProfileFromFiles`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+
+      const data = response.data;
       if (data.profileData) {
         setProfile({
           ...emptyProfile(),
@@ -213,14 +262,23 @@ export const SpaceData = () => {
         setAiStyleGuidance(data.aiStyleGuidance);
       }
 
+      const importedCount = assistFiles.length;
       setAssistOpen(false);
+      setAssistFiles([]);
       setRawCvText("");
       setDesiredStyleNotes("");
       setFeedback({
         severity: "success",
         message:
-          "Profile populated by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.",
+          importedCount > 0
+            ? `Profile populated from ${importedCount} uploaded file(s) by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.`
+            : "Profile populated by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.",
       });
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: ProblemDetails } })?.response?.data
+          ?.detail ?? "Heavy AI model failed to parse uploaded files/text.";
+      setAssistError(detail);
     } finally {
       setRunningAssist(false);
     }
@@ -1305,20 +1363,89 @@ export const SpaceData = () => {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Paste your existing CV text, LinkedIn profile, or career notes
-              below. The Heavy Model will parse it into structured experience,
-              education, skills, projects, and draft CV style guidance for you
-              to review before saving.
+              Upload one or more <strong>PDF</strong>, <strong>TXT/MD</strong>,
+              or <strong>ZIP</strong> archives (such as existing resumes or a
+              LinkedIn export), and/or paste career notes below. The Heavy Model
+              will extract structured experience, education, skills, projects,
+              and CV style guidance for you to review before saving.
             </Typography>
             {assistError && <Alert severity="error">{assistError}</Alert>}
+
+            <Box
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleSelectAssistFiles(e.dataTransfer.files);
+              }}
+              sx={{
+                border: "2px dashed",
+                borderColor: "divider",
+                borderRadius: 1.5,
+                p: 2.5,
+                textAlign: "center",
+              }}
+            >
+              <Stack spacing={1} sx={{ alignItems: "center" }}>
+                <CloudUploadIcon color="action" fontSize="large" />
+                <Typography variant="body2">
+                  Drag & drop PDF, TXT, MD, or ZIP files here
+                </Typography>
+                <Button
+                  component="label"
+                  variant="outlined"
+                  size="small"
+                  disabled={runningAssist}
+                >
+                  Choose Files
+                  <input
+                    hidden
+                    type="file"
+                    multiple
+                    accept=".pdf,.txt,.md,.markdown,.csv,.json,.html,.htm,.zip"
+                    onChange={(e) => {
+                      handleSelectAssistFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </Button>
+                <Typography variant="caption" color="text.secondary">
+                  {maxProfileImportFileSizeMb > 0
+                    ? `Up to ${maxProfileImportFileSizeMb} MB per file`
+                    : "No per-file size limit"}{" "}
+                  · ZIP archives automatically extract nested PDF and text files
+                </Typography>
+              </Stack>
+            </Box>
+
+            {assistFiles.length > 0 && (
+              <Stack
+                direction="row"
+                spacing={0.75}
+                sx={{ flexWrap: "wrap", rowGap: 1 }}
+              >
+                {assistFiles.map((file, idx) => (
+                  <Chip
+                    key={`${file.name}-${file.size}`}
+                    icon={<DescriptionIcon />}
+                    label={`${file.name} (${formatBytes(file.size)})`}
+                    onDelete={
+                      runningAssist
+                        ? undefined
+                        : () => handleRemoveAssistFile(idx)
+                    }
+                  />
+                ))}
+              </Stack>
+            )}
+
             <TextField
-              label="Paste Existing CV / Career Notes"
+              label="Additional / Pasted CV Text (optional when uploading files)"
               fullWidth
               multiline
-              minRows={8}
+              minRows={5}
               value={rawCvText}
               onChange={(e) => setRawCvText(e.target.value)}
-              placeholder="Paste raw CV text here..."
+              placeholder="Optionally paste raw CV text or extra notes here..."
             />
             <TextField
               label="Optional Style Preferences"
@@ -1349,10 +1476,14 @@ export const SpaceData = () => {
                 <AutoAwesomeIcon />
               )
             }
-            disabled={runningAssist || !rawCvText.trim()}
+            disabled={
+              runningAssist || (assistFiles.length === 0 && !rawCvText.trim())
+            }
             onClick={() => void handleRunAiAssist()}
           >
-            {runningAssist ? "Analyzing with Heavy Model..." : "Parse & Fill Profile"}
+            {runningAssist
+              ? "Analyzing with Heavy Model..."
+              : "Parse & Fill Profile"}
           </Button>
         </DialogActions>
       </Dialog>
