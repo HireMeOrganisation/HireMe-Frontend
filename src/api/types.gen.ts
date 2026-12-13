@@ -206,6 +206,10 @@ export type LanguageItem = {
     proficiency?: string | null;
 };
 
+export type LinkEmailApplicationRequest = {
+    cvApplicationId?: string | null;
+};
+
 export type LoginRequest = {
     email?: string | null;
     password?: string | null;
@@ -270,6 +274,10 @@ export type SetBanRequest = {
     banReason?: string | null;
 };
 
+export type SetEmailReadRequest = {
+    isRead?: boolean;
+};
+
 export type SpaceAccessDto = {
     spaceId?: string;
     spaceName?: string | null;
@@ -298,6 +306,47 @@ export type SpaceDetailDto = {
     aiStyleGuidance?: string | null;
     createdAt?: string;
     updatedAt?: string;
+};
+
+export type SpaceEmailDetailDto = {
+    id?: string;
+    spaceId?: string;
+    cvApplicationId?: string | null;
+    linkedEmployerName?: string | null;
+    linkedJobTitle?: string | null;
+    fromAddress?: string | null;
+    fromName?: string | null;
+    toAddress?: string | null;
+    matchedRecipient?: string | null;
+    subject?: string | null;
+    bodyText?: string | null;
+    bodyHtml?: string | null;
+    isRead?: boolean;
+    receivedAt?: string;
+    importedAt?: string;
+};
+
+export type SpaceEmailSummaryDto = {
+    id?: string;
+    spaceId?: string;
+    cvApplicationId?: string | null;
+    linkedEmployerName?: string | null;
+    linkedJobTitle?: string | null;
+    fromAddress?: string | null;
+    fromName?: string | null;
+    toAddress?: string | null;
+    subject?: string | null;
+    snippet?: string | null;
+    isRead?: boolean;
+    receivedAt?: string;
+};
+
+export type SpaceMailboxListResponse = {
+    emails?: Array<SpaceEmailSummaryDto> | null;
+    unreadCount?: number;
+    forwardingAddress?: string | null;
+    contactEmail?: string | null;
+    imapEnabled?: boolean;
 };
 
 export type SpaceMemberDto = {
@@ -340,6 +389,13 @@ export type SpaceSummaryDto = {
     canDelete?: boolean;
     createdAt?: string;
     updatedAt?: string;
+};
+
+export type SyncMailboxResultDto = {
+    enabled?: boolean;
+    scannedMessages?: number;
+    importedCount?: number;
+    message?: string | null;
 };
 
 export type UpdateAiSlotRequest = {
@@ -1317,6 +1373,197 @@ export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses
 };
 
 export type GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponse = GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses[keyof GetSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvIdDownloadResponses];
+
+export type GetSpacesBySpaceIdMailboxData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: {
+        unreadOnly?: boolean;
+        search?: string;
+    };
+    url: '/Spaces/{spaceId}/Mailbox';
+};
+
+export type GetSpacesBySpaceIdMailboxErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdMailboxError = GetSpacesBySpaceIdMailboxErrors[keyof GetSpacesBySpaceIdMailboxErrors];
+
+export type GetSpacesBySpaceIdMailboxResponses = {
+    /**
+     * OK
+     */
+    200: SpaceMailboxListResponse;
+};
+
+export type GetSpacesBySpaceIdMailboxResponse = GetSpacesBySpaceIdMailboxResponses[keyof GetSpacesBySpaceIdMailboxResponses];
+
+export type DeleteSpacesBySpaceIdMailboxByEmailIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        emailId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Mailbox/{emailId}';
+};
+
+export type DeleteSpacesBySpaceIdMailboxByEmailIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdMailboxByEmailIdError = DeleteSpacesBySpaceIdMailboxByEmailIdErrors[keyof DeleteSpacesBySpaceIdMailboxByEmailIdErrors];
+
+export type DeleteSpacesBySpaceIdMailboxByEmailIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSpacesBySpaceIdMailboxByEmailIdData = {
+    body?: never;
+    path: {
+        spaceId: string;
+        emailId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Mailbox/{emailId}';
+};
+
+export type GetSpacesBySpaceIdMailboxByEmailIdErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdMailboxByEmailIdError = GetSpacesBySpaceIdMailboxByEmailIdErrors[keyof GetSpacesBySpaceIdMailboxByEmailIdErrors];
+
+export type GetSpacesBySpaceIdMailboxByEmailIdResponses = {
+    /**
+     * OK
+     */
+    200: SpaceEmailDetailDto;
+};
+
+export type GetSpacesBySpaceIdMailboxByEmailIdResponse = GetSpacesBySpaceIdMailboxByEmailIdResponses[keyof GetSpacesBySpaceIdMailboxByEmailIdResponses];
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdReadData = {
+    body?: SetEmailReadRequest;
+    path: {
+        spaceId: string;
+        emailId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Mailbox/{emailId}/Read';
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdReadErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdReadError = PatchSpacesBySpaceIdMailboxByEmailIdReadErrors[keyof PatchSpacesBySpaceIdMailboxByEmailIdReadErrors];
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdReadResponses = {
+    /**
+     * OK
+     */
+    200: SpaceEmailSummaryDto;
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdReadResponse = PatchSpacesBySpaceIdMailboxByEmailIdReadResponses[keyof PatchSpacesBySpaceIdMailboxByEmailIdReadResponses];
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationData = {
+    body?: LinkEmailApplicationRequest;
+    path: {
+        spaceId: string;
+        emailId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Mailbox/{emailId}/LinkApplication';
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationError = PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationErrors[keyof PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationErrors];
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationResponses = {
+    /**
+     * OK
+     */
+    200: SpaceEmailSummaryDto;
+};
+
+export type PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationResponse = PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationResponses[keyof PatchSpacesBySpaceIdMailboxByEmailIdLinkApplicationResponses];
+
+export type PostSpacesBySpaceIdMailboxSyncData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Mailbox/Sync';
+};
+
+export type PostSpacesBySpaceIdMailboxSyncErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdMailboxSyncError = PostSpacesBySpaceIdMailboxSyncErrors[keyof PostSpacesBySpaceIdMailboxSyncErrors];
+
+export type PostSpacesBySpaceIdMailboxSyncResponses = {
+    /**
+     * OK
+     */
+    200: SyncMailboxResultDto;
+};
+
+export type PostSpacesBySpaceIdMailboxSyncResponse = PostSpacesBySpaceIdMailboxSyncResponses[keyof PostSpacesBySpaceIdMailboxSyncResponses];
 
 export type GetSpacesMyData = {
     body?: never;
