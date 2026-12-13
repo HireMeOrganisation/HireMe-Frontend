@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthRegisterData, PostAuthRegisterErrors, PostAuthRegisterResponses, PostAuthRequestPasswordResetData, PostAuthRequestPasswordResetErrors, PostAuthRequestPasswordResetResponses, PostAuthResetPasswordData, PostAuthResetPasswordErrors, PostAuthResetPasswordResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses } from './types.gen';
+import type { DeleteAdminUsersDeleteByUserIdData, DeleteAdminUsersDeleteByUserIdErrors, DeleteAdminUsersDeleteByUserIdResponses, GetAdminConfigGetData, GetAdminConfigGetResponses, GetAdminUsersListData, GetAdminUsersListResponses, GetAuthGetPublicSettingsData, GetAuthGetPublicSettingsResponses, GetAuthInfoData, GetAuthInfoErrors, GetAuthInfoResponses, GetAvatarByUserIdData, GetAvatarByUserIdErrors, GetAvatarByUserIdResponses, GetWeatherForecastGetData, GetWeatherForecastGetResponses, PostAdminConfigFetchAiModelsData, PostAdminConfigFetchAiModelsResponses, PostAdminConfigTestAiSlotData, PostAdminConfigTestAiSlotResponses, PostAdminConfigUpdateAiSlotData, PostAdminConfigUpdateAiSlotResponses, PostAdminConfigUpdateAuthData, PostAdminConfigUpdateAuthResponses, PostAdminConfigUpdateInboundEmailData, PostAdminConfigUpdateInboundEmailResponses, PostAdminUsersChangePasswordData, PostAdminUsersChangePasswordErrors, PostAdminUsersChangePasswordResponses, PostAdminUsersCreateData, PostAdminUsersCreateErrors, PostAdminUsersCreateResponses, PostAdminUsersInvalidateTokensData, PostAdminUsersInvalidateTokensErrors, PostAdminUsersInvalidateTokensResponses, PostAdminUsersSetBanData, PostAdminUsersSetBanErrors, PostAdminUsersSetBanResponses, PostAdminUsersToggleActiveData, PostAdminUsersToggleActiveErrors, PostAdminUsersToggleActiveResponses, PostAdminUsersToggleOpData, PostAdminUsersToggleOpErrors, PostAdminUsersToggleOpResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthRegisterData, PostAuthRegisterErrors, PostAuthRegisterResponses, PostAuthRequestPasswordResetData, PostAuthRequestPasswordResetErrors, PostAuthRequestPasswordResetResponses, PostAuthResetPasswordData, PostAuthResetPasswordErrors, PostAuthResetPasswordResponses, PostAuthUpdateCredentialsData, PostAuthUpdateCredentialsErrors, PostAuthUpdateCredentialsResponses, PostAvatarSetUserAvatarData, PostAvatarSetUserAvatarErrors, PostAvatarSetUserAvatarResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,128 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const getAdminConfigGet = <ThrowOnError extends boolean = false>(options?: Options<GetAdminConfigGetData, ThrowOnError>): RequestResult<GetAdminConfigGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAdminConfigGetResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/Get',
+    ...options
+});
+
+export const postAdminConfigUpdateAuth = <ThrowOnError extends boolean = false>(options?: Options<PostAdminConfigUpdateAuthData, ThrowOnError>): RequestResult<PostAdminConfigUpdateAuthResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostAdminConfigUpdateAuthResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/UpdateAuth',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminConfigUpdateAiSlot = <ThrowOnError extends boolean = false>(options?: Options<PostAdminConfigUpdateAiSlotData, ThrowOnError>): RequestResult<PostAdminConfigUpdateAiSlotResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostAdminConfigUpdateAiSlotResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/UpdateAiSlot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminConfigFetchAiModels = <ThrowOnError extends boolean = false>(options?: Options<PostAdminConfigFetchAiModelsData, ThrowOnError>): RequestResult<PostAdminConfigFetchAiModelsResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostAdminConfigFetchAiModelsResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/FetchAiModels',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminConfigTestAiSlot = <ThrowOnError extends boolean = false>(options?: Options<PostAdminConfigTestAiSlotData, ThrowOnError>): RequestResult<PostAdminConfigTestAiSlotResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostAdminConfigTestAiSlotResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/TestAiSlot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminConfigUpdateInboundEmail = <ThrowOnError extends boolean = false>(options?: Options<PostAdminConfigUpdateInboundEmailData, ThrowOnError>): RequestResult<PostAdminConfigUpdateInboundEmailResponses, unknown, ThrowOnError> => (options?.client ?? client).post<PostAdminConfigUpdateInboundEmailResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminConfig/UpdateInboundEmail',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const getAdminUsersList = <ThrowOnError extends boolean = false>(options?: Options<GetAdminUsersListData, ThrowOnError>): RequestResult<GetAdminUsersListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAdminUsersListResponses, unknown, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminUsers/List',
+    ...options
+});
+
+export const postAdminUsersCreate = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersCreateData, ThrowOnError>): RequestResult<PostAdminUsersCreateResponses, PostAdminUsersCreateErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersCreateResponses, PostAdminUsersCreateErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminUsers/Create',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminUsersToggleActive = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersToggleActiveData, ThrowOnError>): RequestResult<PostAdminUsersToggleActiveResponses, PostAdminUsersToggleActiveErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersToggleActiveResponses, PostAdminUsersToggleActiveErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminUsers/ToggleActive',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminUsersSetBan = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersSetBanData, ThrowOnError>): RequestResult<PostAdminUsersSetBanResponses, PostAdminUsersSetBanErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersSetBanResponses, PostAdminUsersSetBanErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminUsers/SetBan',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminUsersToggleOp = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersToggleOpData, ThrowOnError>): RequestResult<PostAdminUsersToggleOpResponses, PostAdminUsersToggleOpErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersToggleOpResponses, PostAdminUsersToggleOpErrors, ThrowOnError>({
+    responseType: 'json',
+    url: '/AdminUsers/ToggleOp',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminUsersChangePassword = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersChangePasswordData, ThrowOnError>): RequestResult<PostAdminUsersChangePasswordResponses, PostAdminUsersChangePasswordErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersChangePasswordResponses, PostAdminUsersChangePasswordErrors, ThrowOnError>({
+    url: '/AdminUsers/ChangePassword',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const postAdminUsersInvalidateTokens = <ThrowOnError extends boolean = false>(options?: Options<PostAdminUsersInvalidateTokensData, ThrowOnError>): RequestResult<PostAdminUsersInvalidateTokensResponses, PostAdminUsersInvalidateTokensErrors, ThrowOnError> => (options?.client ?? client).post<PostAdminUsersInvalidateTokensResponses, PostAdminUsersInvalidateTokensErrors, ThrowOnError>({
+    url: '/AdminUsers/InvalidateTokens',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
+
+export const deleteAdminUsersDeleteByUserId = <ThrowOnError extends boolean = false>(options: Options<DeleteAdminUsersDeleteByUserIdData, ThrowOnError>): RequestResult<DeleteAdminUsersDeleteByUserIdResponses, DeleteAdminUsersDeleteByUserIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAdminUsersDeleteByUserIdResponses, DeleteAdminUsersDeleteByUserIdErrors, ThrowOnError>({ url: '/AdminUsers/Delete/{userId}', ...options });
 
 export const postAuthLogin = <ThrowOnError extends boolean = false>(options?: Options<PostAuthLoginData, ThrowOnError>): RequestResult<PostAuthLoginResponses, PostAuthLoginErrors, ThrowOnError> => (options?.client ?? client).post<PostAuthLoginResponses, PostAuthLoginErrors, ThrowOnError>({
     responseType: 'json',

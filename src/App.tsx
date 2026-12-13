@@ -38,9 +38,10 @@ const theme = createTheme({
 function App() {
   const [initLoad, setInitLoad] = useState<boolean>(false);
 
-  const [fetchLoginData, isLoggedIn] = useUserStoreShallow((state) => [
+  const [fetchLoginData, isLoggedIn, isOp] = useUserStoreShallow((state) => [
     state.fetchLoginData,
     state.isLoggedIn,
+    state.isOp,
   ]);
   const [fetchPublicSettings, loadingScreenHolders] = usePageStoreShallow(
     (state) => [
@@ -110,15 +111,48 @@ function App() {
                       element={<SpaceAccess />}
                     />
 
-                    <Route path="all-spaces" element={<AllSpaces />} />
                     <Route path="my-spaces" element={<MySpaces />} />
                     <Route path="spaces/new" element={<CreateSpace />} />
 
-                    <Route path="users" element={<ManageUsers />} />
-                    <Route path="hangfire" element={<Hangfire />} />
+                    <Route
+                      path="all-spaces"
+                      element={
+                        isOp ? (
+                          <AllSpaces />
+                        ) : (
+                          <Navigate to="/dashboard/my-spaces" replace />
+                        )
+                      }
+                    />
+                    <Route
+                      path="users"
+                      element={
+                        isOp ? (
+                          <ManageUsers />
+                        ) : (
+                          <Navigate to="/dashboard/my-spaces" replace />
+                        )
+                      }
+                    />
+                    <Route
+                      path="hangfire"
+                      element={
+                        isOp ? (
+                          <Hangfire />
+                        ) : (
+                          <Navigate to="/dashboard/my-spaces" replace />
+                        )
+                      }
+                    />
                     <Route
                       path="app-configuration"
-                      element={<AppConfiguration />}
+                      element={
+                        isOp ? (
+                          <AppConfiguration />
+                        ) : (
+                          <Navigate to="/dashboard/my-spaces" replace />
+                        )
+                      }
                     />
                   </Route>
 

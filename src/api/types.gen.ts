@@ -4,6 +4,98 @@ export type ClientOptions = {
     baseURL: 'http://localhost:5176' | (string & {});
 };
 
+export type AiConnectionTestResult = {
+    success?: boolean;
+    message?: string | null;
+    latencyMs?: number;
+    sampleOutput?: string | null;
+};
+
+export type AiModelDiscoveryResult = {
+    success?: boolean;
+    models?: Array<AiModelOption> | null;
+    errorMessage?: string | null;
+};
+
+export type AiModelOption = {
+    id?: string | null;
+    displayName?: string | null;
+};
+
+export type AiProviderType = 'OpenAiCompatible' | 'OpenCodeGo' | 'AntigravityAgy';
+
+export type AiSlot = 'Heavy' | 'Workhorse';
+
+export type AiSlotConfigDto = {
+    slot?: AiSlot;
+    provider?: AiProviderType;
+    baseUrl?: string | null;
+    hasApiKey?: boolean;
+    model?: string | null;
+    wireFormat?: AiWireFormat;
+    executablePath?: string | null;
+    effort?: string | null;
+    agent?: string | null;
+    timeoutSeconds?: number;
+    temperature?: number;
+    maxTokens?: number;
+};
+
+export type AiSlotProbeRequest = {
+    slot?: AiSlot;
+    provider?: AiProviderType;
+    baseUrl?: string | null;
+    apiKey?: string | null;
+    model?: string | null;
+    wireFormat?: AiWireFormat;
+    executablePath?: string | null;
+    effort?: string | null;
+    agent?: string | null;
+    timeoutSeconds?: number;
+    temperature?: number;
+    maxTokens?: number;
+};
+
+export type AiWireFormat = 'OpenAi' | 'Anthropic';
+
+export type AppConfigurationDto = {
+    auth?: AuthConfigDto;
+    heavyAi?: AiSlotConfigDto;
+    workhorseAi?: AiSlotConfigDto;
+    inboundEmail?: InboundEmailConfigDto;
+};
+
+export type AuthConfigDto = {
+    enableUserRegistration?: boolean;
+    enableUserLogin?: boolean;
+    enableTurnstile?: boolean;
+    enablePasswordReset?: boolean;
+};
+
+export type ChangePasswordRequest = {
+    userId?: string;
+    newPassword?: string | null;
+};
+
+export type CreateUserRequest = {
+    username?: string | null;
+    email?: string | null;
+    password?: string | null;
+    isActive?: boolean;
+    isOp?: boolean;
+};
+
+export type InboundEmailConfigDto = {
+    enabled?: boolean;
+    baseAddress?: string | null;
+    imapHost?: string | null;
+    imapPort?: number;
+    useSsl?: boolean;
+    username?: string | null;
+    hasPassword?: boolean;
+    pollIntervalMinutes?: number;
+};
+
 export type LoginRequest = {
     email?: string | null;
     password?: string | null;
@@ -54,6 +146,28 @@ export type ResetPasswordResponse = {
     message?: string | null;
 };
 
+export type SetBanRequest = {
+    userId?: string;
+    isBanned?: boolean;
+    banReason?: string | null;
+};
+
+export type UpdateAiSlotRequest = {
+    slot?: AiSlot;
+    provider?: AiProviderType;
+    baseUrl?: string | null;
+    apiKey?: string | null;
+    clearApiKey?: boolean;
+    model?: string | null;
+    wireFormat?: AiWireFormat;
+    executablePath?: string | null;
+    effort?: string | null;
+    agent?: string | null;
+    timeoutSeconds?: number;
+    temperature?: number;
+    maxTokens?: number;
+};
+
 export type UpdateCredentialsRequest = {
     username?: string | null;
     email?: string | null;
@@ -67,12 +181,32 @@ export type UpdateCredentialsResponse = {
     newToken?: string | null;
 };
 
+export type UpdateInboundEmailRequest = {
+    enabled?: boolean;
+    baseAddress?: string | null;
+    imapHost?: string | null;
+    imapPort?: number;
+    useSsl?: boolean;
+    username?: string | null;
+    password?: string | null;
+    clearPassword?: boolean;
+    pollIntervalMinutes?: number;
+};
+
 export type UserDto = {
     id?: string | null;
     username?: string | null;
     email?: string | null;
+    dateJoined?: string;
     isActive?: boolean;
+    isBanned?: boolean;
+    banReason?: string | null;
+    bannedAt?: string | null;
     isOp?: boolean;
+};
+
+export type UserIdRequest = {
+    userId?: string;
 };
 
 export type WeatherForecast = {
@@ -86,6 +220,291 @@ export type WeatherForecastWritable = {
     date?: string;
     temperatureC?: number;
     summary?: string | null;
+};
+
+export type GetAdminConfigGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/Get';
+};
+
+export type GetAdminConfigGetResponses = {
+    /**
+     * OK
+     */
+    200: AppConfigurationDto;
+};
+
+export type GetAdminConfigGetResponse = GetAdminConfigGetResponses[keyof GetAdminConfigGetResponses];
+
+export type PostAdminConfigUpdateAuthData = {
+    body?: AuthConfigDto;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/UpdateAuth';
+};
+
+export type PostAdminConfigUpdateAuthResponses = {
+    /**
+     * OK
+     */
+    200: AuthConfigDto;
+};
+
+export type PostAdminConfigUpdateAuthResponse = PostAdminConfigUpdateAuthResponses[keyof PostAdminConfigUpdateAuthResponses];
+
+export type PostAdminConfigUpdateAiSlotData = {
+    body?: UpdateAiSlotRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/UpdateAiSlot';
+};
+
+export type PostAdminConfigUpdateAiSlotResponses = {
+    /**
+     * OK
+     */
+    200: AiSlotConfigDto;
+};
+
+export type PostAdminConfigUpdateAiSlotResponse = PostAdminConfigUpdateAiSlotResponses[keyof PostAdminConfigUpdateAiSlotResponses];
+
+export type PostAdminConfigFetchAiModelsData = {
+    body?: AiSlotProbeRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/FetchAiModels';
+};
+
+export type PostAdminConfigFetchAiModelsResponses = {
+    /**
+     * OK
+     */
+    200: AiModelDiscoveryResult;
+};
+
+export type PostAdminConfigFetchAiModelsResponse = PostAdminConfigFetchAiModelsResponses[keyof PostAdminConfigFetchAiModelsResponses];
+
+export type PostAdminConfigTestAiSlotData = {
+    body?: AiSlotProbeRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/TestAiSlot';
+};
+
+export type PostAdminConfigTestAiSlotResponses = {
+    /**
+     * OK
+     */
+    200: AiConnectionTestResult;
+};
+
+export type PostAdminConfigTestAiSlotResponse = PostAdminConfigTestAiSlotResponses[keyof PostAdminConfigTestAiSlotResponses];
+
+export type PostAdminConfigUpdateInboundEmailData = {
+    body?: UpdateInboundEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminConfig/UpdateInboundEmail';
+};
+
+export type PostAdminConfigUpdateInboundEmailResponses = {
+    /**
+     * OK
+     */
+    200: InboundEmailConfigDto;
+};
+
+export type PostAdminConfigUpdateInboundEmailResponse = PostAdminConfigUpdateInboundEmailResponses[keyof PostAdminConfigUpdateInboundEmailResponses];
+
+export type GetAdminUsersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+    };
+    url: '/AdminUsers/List';
+};
+
+export type GetAdminUsersListResponses = {
+    /**
+     * OK
+     */
+    200: Array<UserDto>;
+};
+
+export type GetAdminUsersListResponse = GetAdminUsersListResponses[keyof GetAdminUsersListResponses];
+
+export type PostAdminUsersCreateData = {
+    body?: CreateUserRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/Create';
+};
+
+export type PostAdminUsersCreateErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAdminUsersCreateError = PostAdminUsersCreateErrors[keyof PostAdminUsersCreateErrors];
+
+export type PostAdminUsersCreateResponses = {
+    /**
+     * OK
+     */
+    200: UserDto;
+};
+
+export type PostAdminUsersCreateResponse = PostAdminUsersCreateResponses[keyof PostAdminUsersCreateResponses];
+
+export type PostAdminUsersToggleActiveData = {
+    body?: UserIdRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/ToggleActive';
+};
+
+export type PostAdminUsersToggleActiveErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAdminUsersToggleActiveError = PostAdminUsersToggleActiveErrors[keyof PostAdminUsersToggleActiveErrors];
+
+export type PostAdminUsersToggleActiveResponses = {
+    /**
+     * OK
+     */
+    200: UserDto;
+};
+
+export type PostAdminUsersToggleActiveResponse = PostAdminUsersToggleActiveResponses[keyof PostAdminUsersToggleActiveResponses];
+
+export type PostAdminUsersSetBanData = {
+    body?: SetBanRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/SetBan';
+};
+
+export type PostAdminUsersSetBanErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAdminUsersSetBanError = PostAdminUsersSetBanErrors[keyof PostAdminUsersSetBanErrors];
+
+export type PostAdminUsersSetBanResponses = {
+    /**
+     * OK
+     */
+    200: UserDto;
+};
+
+export type PostAdminUsersSetBanResponse = PostAdminUsersSetBanResponses[keyof PostAdminUsersSetBanResponses];
+
+export type PostAdminUsersToggleOpData = {
+    body?: UserIdRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/ToggleOp';
+};
+
+export type PostAdminUsersToggleOpErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAdminUsersToggleOpError = PostAdminUsersToggleOpErrors[keyof PostAdminUsersToggleOpErrors];
+
+export type PostAdminUsersToggleOpResponses = {
+    /**
+     * OK
+     */
+    200: UserDto;
+};
+
+export type PostAdminUsersToggleOpResponse = PostAdminUsersToggleOpResponses[keyof PostAdminUsersToggleOpResponses];
+
+export type PostAdminUsersChangePasswordData = {
+    body?: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/ChangePassword';
+};
+
+export type PostAdminUsersChangePasswordErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type PostAdminUsersChangePasswordError = PostAdminUsersChangePasswordErrors[keyof PostAdminUsersChangePasswordErrors];
+
+export type PostAdminUsersChangePasswordResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostAdminUsersInvalidateTokensData = {
+    body?: UserIdRequest;
+    path?: never;
+    query?: never;
+    url: '/AdminUsers/InvalidateTokens';
+};
+
+export type PostAdminUsersInvalidateTokensErrors = {
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostAdminUsersInvalidateTokensError = PostAdminUsersInvalidateTokensErrors[keyof PostAdminUsersInvalidateTokensErrors];
+
+export type PostAdminUsersInvalidateTokensResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type DeleteAdminUsersDeleteByUserIdData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/AdminUsers/Delete/{userId}';
+};
+
+export type DeleteAdminUsersDeleteByUserIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+};
+
+export type DeleteAdminUsersDeleteByUserIdError = DeleteAdminUsersDeleteByUserIdErrors[keyof DeleteAdminUsersDeleteByUserIdErrors];
+
+export type DeleteAdminUsersDeleteByUserIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
 };
 
 export type PostAuthLoginData = {

@@ -26,6 +26,7 @@ import * as React from "react";
 import { useState } from "react";
 import { matchPath, useLocation, useNavigate, useParams } from "react-router";
 import { WorkHistory } from "@mui/icons-material";
+import useUserStoreShallow from "../stores/userState.ts";
 
 interface ItemProps {
   name: string;
@@ -166,6 +167,7 @@ const Item = ({
 export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
   const { spaceId } = useParams();
   const hasSelectedSpace = Boolean(spaceId);
+  const [isOp] = useUserStoreShallow((state) => [state.isOp]);
 
   return (
     <Paper
@@ -229,6 +231,7 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
           icon={<AdminPanelSettingsIcon />}
           clickable={false}
           alwaysOpen={true}
+          show={isOp}
         >
           <Item
             name="All Spaces"

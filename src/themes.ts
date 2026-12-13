@@ -31,10 +31,10 @@ export const darkTheme = createTheme({
   palette: {
     mode: "dark",
     primary: {
-      main: "#474F7A",
-      light: "#9A9EB6",
-      dark: "#18204B",
-      contrastText: "#FAFAFA",
+      main: "#9AA3E6",
+      light: "#C3C9F2",
+      dark: "#6C76C4",
+      contrastText: "#0E1120",
     },
     secondary: {
       main: "#AD9B54",

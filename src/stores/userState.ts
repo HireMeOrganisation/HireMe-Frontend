@@ -2,10 +2,15 @@ import { create } from "zustand/react";
 import { useShallow } from "zustand/react/shallow";
 import { getAuthInfo } from "../api";
 
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5176";
+
 type UserState = {
+  id: string | null;
   username: string | null;
   avatar: string | null;
   email: string | null;
+  isOp: boolean;
+  isActive: boolean;
   isLoggedIn: boolean;
   fetchLoginData: () => Promise<void>;
   login: (token: string) => void;
@@ -14,29 +19,49 @@ type UserState = {
 };
 
 export const useUserStore = create<UserState>((set) => ({
+  id: null,
   username: null,
   avatar: null,
   email: null,
+  isOp: false,
+  isActive: false,
   isLoggedIn: false,
   fetchLoginData: async () => {
-    set({ username: null, avatar: null, email: null, isLoggedIn: false });
+    set({
+      id: null,
+      username: null,
+      avatar: null,
+      email: null,
+      isOp: false,
+      isActive: false,
+      isLoggedIn: false,
+    });
 
     const { data, error } = await getAuthInfo();
 
     if (data) {
       set({
-        username: data.username,
-        avatar: `${import.meta.env.VITE_API_URL}/Avatar/${data.id}`,
-        email: data.email,
+        id: data.id ?? null,
+        username: data.username ?? null,
+        avatar: data.id ? `${API_URL}/Avatar/${data.id}` : null,
+        email: data.email ?? null,
+        isOp: Boolean(data.isOp),
+        isActive: Boolean(data.isActive),
         isLoggedIn: true,
       });
       return;
     }
 
-    //if 403/401, then user is not logged in
-    if (error.status === 403 || error.status === 401) {
-      set({ username: null, avatar: null, email: null, isLoggedIn: false });
-      return;
+    if (error && (error.status === 403 || error.status === 401)) {
+      set({
+        id: null,
+        username: null,
+        avatar: null,
+        email: null,
+        isOp: false,
+        isActive: false,
+        isLoggedIn: false,
+      });
     }
   },
   login: (token: string) => {
@@ -45,7 +70,15 @@ export const useUserStore = create<UserState>((set) => ({
   },
   logout: () => {
     localStorage.removeItem("token");
-    set({ username: null, avatar: null, email: null, isLoggedIn: false });
+    set({
+      id: null,
+      username: null,
+      avatar: null,
+      email: null,
+      isOp: false,
+      isActive: false,
+      isLoggedIn: false,
+    });
   },
   tokenExists: () => localStorage.getItem("token") !== null,
 }));
