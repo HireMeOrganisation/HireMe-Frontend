@@ -17,6 +17,16 @@ import { LoadingScreen } from "./components/LoadingScreen.tsx";
 import { showLoadingScreenWhen } from "./helpers/loadingScreenHelper.ts";
 import { useEffect, useState } from "react";
 import ResetPassword from "./pages/ResetPassword.tsx";
+import SpaceMailbox from "./pages/dashboard/SpaceMailbox.tsx";
+import SpaceData from "./pages/dashboard/SpaceData.tsx";
+import SpaceAccess from "./pages/dashboard/SpaceAccess.tsx";
+import MySpaces from "./pages/dashboard/MySpaces.tsx";
+import CreateSpace from "./pages/dashboard/CreateSpace.tsx";
+import ManageUsers from "./pages/dashboard/ManageUsers.tsx";
+import Hangfire from "./pages/dashboard/Hangfire.tsx";
+import AppConfiguration from "./pages/dashboard/AppConfiguration.tsx";
+import AllSpaces from "./pages/dashboard/AllSpaces.tsx";
+import SpaceCvTracker from "./pages/dashboard/SpaceCvTracker.tsx";
 
 const theme = createTheme({
   colorSchemes: {
@@ -81,7 +91,37 @@ function App() {
               )}
               {isLoggedIn && (
                 <>
-                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/dashboard" element={<Dashboard />}>
+                    <Route index element={<Navigate to="my-spaces" replace />} />
+
+                    <Route
+                      path="space/:spaceId/cv-tracker"
+                      element={<SpaceCvTracker />}
+                    /><Route
+                      path="space/:spaceId/mailbox"
+                      element={<SpaceMailbox />}
+                    />
+                    <Route
+                      path="space/:spaceId/data"
+                      element={<SpaceData />}
+                    />
+                    <Route
+                      path="space/:spaceId/access"
+                      element={<SpaceAccess />}
+                    />
+
+                    <Route path="all-spaces" element={<AllSpaces />} />
+                    <Route path="my-spaces" element={<MySpaces />} />
+                    <Route path="spaces/new" element={<CreateSpace />} />
+
+                    <Route path="users" element={<ManageUsers />} />
+                    <Route path="hangfire" element={<Hangfire />} />
+                    <Route
+                      path="app-configuration"
+                      element={<AppConfiguration />}
+                    />
+                  </Route>
+
                   <Route path="/settings" element={<Settings />} />
                 </>
               )}
