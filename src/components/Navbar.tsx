@@ -81,7 +81,7 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
                 color: isDarkMode ? "#9b842e" : "inherit",
               },
             }}
-            href={ isLoginPage ? "/dashboard" : "/login"}
+            href={ isLoginPage ? "/" : "/login"}
           >
             HIRE ME!
           </Typography>
