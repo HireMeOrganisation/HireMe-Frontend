@@ -18,16 +18,20 @@ import {
   Tab,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import BoltIcon from "@mui/icons-material/Bolt";
 import CloseIcon from "@mui/icons-material/Close";
 import CodeIcon from "@mui/icons-material/Code";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import PreviewIcon from "@mui/icons-material/Preview";
 import PrintIcon from "@mui/icons-material/Print";
+import PsychologyIcon from "@mui/icons-material/Psychology";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -88,6 +92,9 @@ export const GeneratedCvPanel = ({
 }: GeneratedCvPanelProps) => {
   const [cvs, setCvs] = useState<GeneratedCvSummaryDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [generationMode, setGenerationMode] = useState<"two-tier" | "workhorse">(
+    "two-tier",
+  );
   const [customInstructions, setCustomInstructions] = useState<string>("");
   const [enqueuing, setEnqueuing] = useState<boolean>(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -181,11 +188,13 @@ export const GeneratedCvPanel = ({
     setEnqueuing(true);
     setFeedback(null);
     try {
+      const useWorkhorseOnly = generationMode === "workhorse";
       const { data, error } =
         await postSpacesBySpaceIdCvTrackerByApplicationIdGenerateCv({
           path: { spaceId, applicationId },
           body: {
             customInstructions: customInstructions.trim() || null,
+            useWorkhorseOnly,
           },
         });
 
@@ -204,7 +213,9 @@ export const GeneratedCvPanel = ({
       setCustomInstructions("");
       setFeedback({
         severity: "info",
-        message: `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
+        message: useWorkhorseOnly
+          ? `Queued CV v${data.version} in Hangfire (Workhorse only — fast direct generation).`
+          : `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
       });
     } finally {
       setEnqueuing(false);
@@ -294,8 +305,15 @@ export const GeneratedCvPanel = ({
   };
 
   return (
-    <Card variant="outlined">
-      <CardContent>
+    <Card
+      variant="outlined"
+      sx={{
+        flexShrink: 0,
+        overflow: "visible",
+        bgcolor: "background.default",
+      }}
+    >
+      <CardContent sx={{ "&:last-child": { pb: 2 } }}>
         <Stack spacing={1.75}>
           <Stack
             direction="row"
@@ -321,6 +339,26 @@ export const GeneratedCvPanel = ({
             </Tooltip>
           </Stack>
 
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            fullWidth
+            value={generationMode}
+            disabled={enqueuing}
+            onChange={(_, val: "two-tier" | "workhorse" | null) => {
+              if (val) setGenerationMode(val);
+            }}
+          >
+            <ToggleButton value="two-tier" sx={{ textTransform: "none" }}>
+              <PsychologyIcon fontSize="small" sx={{ mr: 0.75 }} />
+              Heavy → Workhorse
+            </ToggleButton>
+            <ToggleButton value="workhorse" sx={{ textTransform: "none" }}>
+              <BoltIcon fontSize="small" sx={{ mr: 0.75 }} />
+              Workhorse Only
+            </ToggleButton>
+          </ToggleButtonGroup>
+
           <TextField
             size="small"
             fullWidth
@@ -338,6 +376,8 @@ export const GeneratedCvPanel = ({
             startIcon={
               enqueuing ? (
                 <CircularProgress size={16} color="inherit" />
+              ) : generationMode === "workhorse" ? (
+                <BoltIcon />
               ) : (
                 <AutoAwesomeIcon />
               )
@@ -345,7 +385,13 @@ export const GeneratedCvPanel = ({
             disabled={enqueuing}
             onClick={() => void handleGenerate()}
           >
-            {cvs.length > 0 ? "Regenerate Personalized CV" : "Generate Personalized CV"}
+            {cvs.length > 0
+              ? generationMode === "workhorse"
+                ? "Regenerate CV (Workhorse Only)"
+                : "Regenerate Personalized CV"
+              : generationMode === "workhorse"
+                ? "Generate CV (Workhorse Only)"
+                : "Generate Personalized CV"}
           </Button>
 
           {feedback && (
@@ -372,8 +418,9 @@ export const GeneratedCvPanel = ({
 
           {!loading && cvs.length === 0 && (
             <Typography variant="caption" color="text.secondary">
-              No tailored CVs generated yet. Click above to run the Heavy →
-              Workhorse AI pipeline via Hangfire.
+              {generationMode === "workhorse"
+                ? "No tailored CVs generated yet. Workhorse Only skips the Heavy blueprint stage and generates tailored HTML + PDF directly via Hangfire."
+                : "No tailored CVs generated yet. Click above to run the Heavy → Workhorse AI pipeline via Hangfire."}
             </Typography>
           )}
 
@@ -406,6 +453,13 @@ export const GeneratedCvPanel = ({
                             label={STATUS_LABELS[status]}
                             color={STATUS_COLORS[status]}
                           />
+                          {!cv.heavyModelUsed && cv.workhorseModelUsed && (
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              label="Workhorse Only"
+                            />
+                          )}
                         </Stack>
 
                         <Stack direction="row" spacing={0.25}>
@@ -587,7 +641,8 @@ export const GeneratedCvPanel = ({
                 fontFamily: "monospace",
               }}
             >
-              {previewDetail.heavyBlueprintJson || "No blueprint recorded."}
+              {previewDetail.heavyBlueprintJson ||
+                "No Heavy blueprint recorded (generated in Workhorse-only direct mode)."}
             </Box>
           )}
         </DialogContent>

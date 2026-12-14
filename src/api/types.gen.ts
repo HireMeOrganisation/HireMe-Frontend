@@ -51,6 +51,21 @@ export type AiConnectionTestResult = {
     sampleOutput?: string | null;
 };
 
+export type AiExtractListingResponse = {
+    employerName?: string | null;
+    jobTitle?: string | null;
+    jobUrl?: string | null;
+    location?: string | null;
+    salaryRange?: string | null;
+    contactPerson?: string | null;
+    contactEmail?: string | null;
+    jobDescription?: string | null;
+    employerNotes?: string | null;
+    modelUsed?: string | null;
+    scrapeMethod?: string | null;
+    warnings?: Array<string> | null;
+};
+
 export type AiModelDiscoveryResult = {
     success?: boolean;
     models?: Array<AiModelOption> | null;
@@ -185,6 +200,7 @@ export type EducationItem = {
 
 export type EnqueueCvGenerationRequest = {
     customInstructions?: string | null;
+    useWorkhorseOnly?: boolean;
 };
 
 export type GeneratedCvDetailDto = {
@@ -1214,6 +1230,46 @@ export type PutSpacesBySpaceIdCvTrackerByApplicationIdResponses = {
 };
 
 export type PutSpacesBySpaceIdCvTrackerByApplicationIdResponse = PutSpacesBySpaceIdCvTrackerByApplicationIdResponses[keyof PutSpacesBySpaceIdCvTrackerByApplicationIdResponses];
+
+export type PostSpacesBySpaceIdCvTrackerAiExtractListingData = {
+    body?: {
+        url?: string;
+        rawText?: string;
+        files?: Array<Blob | File>;
+        modelSlot?: AiSlot;
+    };
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/CvTracker/AiExtractListing';
+};
+
+export type PostSpacesBySpaceIdCvTrackerAiExtractListingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdCvTrackerAiExtractListingError = PostSpacesBySpaceIdCvTrackerAiExtractListingErrors[keyof PostSpacesBySpaceIdCvTrackerAiExtractListingErrors];
+
+export type PostSpacesBySpaceIdCvTrackerAiExtractListingResponses = {
+    /**
+     * OK
+     */
+    200: AiExtractListingResponse;
+};
+
+export type PostSpacesBySpaceIdCvTrackerAiExtractListingResponse = PostSpacesBySpaceIdCvTrackerAiExtractListingResponses[keyof PostSpacesBySpaceIdCvTrackerAiExtractListingResponses];
 
 export type PatchSpacesBySpaceIdCvTrackerByApplicationIdStatusData = {
     body?: UpdateCvApplicationStatusRequest;

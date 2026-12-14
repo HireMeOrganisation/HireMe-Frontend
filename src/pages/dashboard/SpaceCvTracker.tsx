@@ -31,6 +31,7 @@ import {
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -46,12 +47,15 @@ import {
   patchSpacesBySpaceIdCvTrackerByApplicationIdStatus,
   postSpacesBySpaceIdCvTracker,
   putSpacesBySpaceIdCvTrackerByApplicationId,
+  type AiExtractListingResponse,
   type CvApplicationDto,
   type CvApplicationStatus,
   type ProblemDetails,
 } from "../../api";
+import { client } from "../../api/client.gen";
 import useSpaceStoreShallow from "../../stores/spaceState.ts";
 import GeneratedCvPanel from "../../components/GeneratedCvPanel.tsx";
+import ListingImportDialog from "../../components/ListingImportDialog.tsx";
 
 const ALL_STATUSES: CvApplicationStatus[] = [
   "Draft",
@@ -140,6 +144,17 @@ export const SpaceCvTracker = () => {
   const [editingApp, setEditingApp] = useState<CvApplicationDto | null>(null);
   const [form, setForm] = useState<ApplicationFormState>(emptyForm());
   const [savingForm, setSavingForm] = useState<boolean>(false);
+  const [fillingFromUrl, setFillingFromUrl] = useState<boolean>(false);
+  const [formExtractNotice, setFormExtractNotice] = useState<{
+    severity: "info" | "warning" | "error";
+    message: string;
+    warnings?: string[];
+  } | null>(null);
+
+  // AI Listing Import / Scaffold dialog
+  const [importOpen, setImportOpen] = useState<boolean>(false);
+  const [importKey, setImportKey] = useState<number>(0);
+  const [importTarget, setImportTarget] = useState<"create" | "form">("create");
 
   // Delete confirmation dialog
   const [deleteTarget, setDeleteTarget] = useState<CvApplicationDto | null>(
@@ -227,13 +242,96 @@ export const SpaceCvTracker = () => {
   const openCreateDialog = () => {
     setEditingApp(null);
     setForm(emptyForm());
+    setFormExtractNotice(null);
     setFormOpen(true);
   };
 
   const openEditDialog = (app: CvApplicationDto) => {
     setEditingApp(app);
     setForm(formFromApplication(app));
+    setFormExtractNotice(null);
     setFormOpen(true);
+  };
+
+  const openImportDialog = (target: "create" | "form") => {
+    setImportTarget(target);
+    setImportKey((k) => k + 1);
+    setImportOpen(true);
+  };
+
+  const applyExtractedListing = (
+    result: AiExtractListingResponse,
+    target: "create" | "form",
+  ) => {
+    const warnings = result.warnings ?? [];
+    const viaLabel = result.scrapeMethod ? ` via ${result.scrapeMethod}` : "";
+    const notice = {
+      severity: warnings.length > 0 ? ("warning" as const) : ("info" as const),
+      message: `Scaffolded listing using ${result.modelUsed ?? "AI"}${viaLabel}. Review the fields below before saving.`,
+      warnings,
+    };
+
+    if (target === "create") {
+      setEditingApp(null);
+      setForm({
+        employerName: result.employerName ?? "",
+        jobTitle: result.jobTitle ?? "",
+        jobUrl: result.jobUrl ?? "",
+        location: result.location ?? "",
+        salaryRange: result.salaryRange ?? "",
+        contactPerson: result.contactPerson ?? "",
+        contactEmail: result.contactEmail ?? "",
+        jobDescription: result.jobDescription ?? "",
+        employerNotes: result.employerNotes ?? "",
+        status: "Draft",
+      });
+      setFormExtractNotice(notice);
+      setFormOpen(true);
+    } else {
+      setForm((prev) => ({
+        ...prev,
+        employerName: result.employerName || prev.employerName,
+        jobTitle: result.jobTitle || prev.jobTitle,
+        jobUrl: result.jobUrl || prev.jobUrl,
+        location: result.location || prev.location,
+        salaryRange: result.salaryRange || prev.salaryRange,
+        contactPerson: result.contactPerson || prev.contactPerson,
+        contactEmail: result.contactEmail || prev.contactEmail,
+        jobDescription: result.jobDescription || prev.jobDescription,
+        employerNotes: result.employerNotes || prev.employerNotes,
+      }));
+      setFormExtractNotice(notice);
+    }
+  };
+
+  const handleFillFromUrl = async () => {
+    if (!spaceId || !form.jobUrl.trim() || fillingFromUrl) return;
+    setFillingFromUrl(true);
+    setFormExtractNotice(null);
+    try {
+      const formData = new FormData();
+      formData.append("url", form.jobUrl.trim());
+      formData.append("modelSlot", "Heavy");
+
+      const response = await client.instance.post<AiExtractListingResponse>(
+        `/Spaces/${spaceId}/CvTracker/AiExtractListing`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+
+      applyExtractedListing(response.data, "form");
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: ProblemDetails } })?.response?.data
+          ?.detail ??
+        "Could not extract listing details from that URL. Try 'Import from Screenshot / URL' instead.";
+      setFormExtractNotice({
+        severity: "error",
+        message: detail,
+      });
+    } finally {
+      setFillingFromUrl(false);
+    }
   };
 
   const handleSaveForm = async (e: React.FormEvent) => {
@@ -406,7 +504,7 @@ export const SpaceCvTracker = () => {
             Track employers, job postings, application states, and tailored CVs.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
           <Button
             variant="outlined"
             startIcon={<RefreshIcon />}
@@ -414,6 +512,14 @@ export const SpaceCvTracker = () => {
             onClick={() => void fetchApplications()}
           >
             Refresh
+          </Button>
+          <Button
+            variant="outlined"
+            color="secondary"
+            startIcon={<AutoAwesomeIcon />}
+            onClick={() => openImportDialog("create")}
+          >
+            Import Listing
           </Button>
           <Button
             variant="contained"
@@ -499,14 +605,25 @@ export const SpaceCvTracker = () => {
                         : "No applications match the current filters."}
                     </Typography>
                     {applications.length === 0 && (
-                      <Button
-                        variant="contained"
-                        size="small"
-                        startIcon={<AddIcon />}
-                        onClick={openCreateDialog}
-                      >
-                        Add First Application
-                      </Button>
+                      <Stack direction="row" spacing={1}>
+                        <Button
+                          variant="outlined"
+                          color="secondary"
+                          size="small"
+                          startIcon={<AutoAwesomeIcon />}
+                          onClick={() => openImportDialog("create")}
+                        >
+                          Import from URL / Screenshot
+                        </Button>
+                        <Button
+                          variant="contained"
+                          size="small"
+                          startIcon={<AddIcon />}
+                          onClick={openCreateDialog}
+                        >
+                          Add First Application
+                        </Button>
+                      </Stack>
                     )}
                   </Stack>
                 </TableCell>
@@ -666,12 +783,21 @@ export const SpaceCvTracker = () => {
         onClose={() => setSelectedApp(null)}
         slotProps={{
           paper: {
-            sx: { width: { xs: "100%", sm: 540 }, p: 2.5 },
+            elevation: 0,
+            sx: {
+              width: { xs: "100%", sm: 580 },
+              bgcolor: "background.paper",
+              backgroundImage: "none",
+              borderLeft: 1,
+              borderColor: "divider",
+              overflowY: "auto",
+              p: 2.5,
+            },
           },
         }}
       >
         {selectedApp && (
-          <Stack spacing={2} sx={{ height: "100%", overflowY: "auto" }}>
+          <Stack spacing={2} sx={{ pb: 2 }}>
             <Stack
               direction="row"
               spacing={1}
@@ -840,16 +966,58 @@ export const SpaceCvTracker = () => {
       {/* Add / Edit Application Dialog */}
       <Dialog
         open={formOpen}
-        onClose={() => !savingForm && setFormOpen(false)}
+        onClose={() => !savingForm && !fillingFromUrl && setFormOpen(false)}
         fullWidth
         maxWidth="md"
       >
         <Box component="form" onSubmit={handleSaveForm}>
           <DialogTitle>
-            {editingApp ? "Edit Application" : "Add New CV Application"}
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "flex-start", sm: "center" },
+              }}
+            >
+              <span>
+                {editingApp ? "Edit Application" : "Add New CV Application"}
+              </span>
+              <Button
+                size="small"
+                variant="outlined"
+                color="secondary"
+                startIcon={<AutoAwesomeIcon />}
+                disabled={savingForm || fillingFromUrl}
+                onClick={() => openImportDialog("form")}
+              >
+                Import from Screenshot / URL
+              </Button>
+            </Stack>
           </DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
+              {formExtractNotice && (
+                <Alert
+                  severity={formExtractNotice.severity}
+                  onClose={() => setFormExtractNotice(null)}
+                >
+                  <Typography variant="body2">
+                    {formExtractNotice.message}
+                  </Typography>
+                  {formExtractNotice.warnings &&
+                    formExtractNotice.warnings.length > 0 && (
+                      <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2 }}>
+                        {formExtractNotice.warnings.map((w, idx) => (
+                          <li key={idx}>
+                            <Typography variant="caption">{w}</Typography>
+                          </li>
+                        ))}
+                      </Box>
+                    )}
+                </Alert>
+              )}
+
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
@@ -881,16 +1049,41 @@ export const SpaceCvTracker = () => {
 
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 12, sm: 8 }}>
-                  <TextField
-                    label="Job Posting URL (optional)"
-                    size="small"
-                    fullWidth
-                    value={form.jobUrl}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, jobUrl: e.target.value }))
-                    }
-                    placeholder="https://company.com/careers/..."
-                  />
+                  <Stack direction="row" spacing={1}>
+                    <TextField
+                      label="Job Posting URL (optional)"
+                      size="small"
+                      fullWidth
+                      value={form.jobUrl}
+                      disabled={fillingFromUrl}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, jobUrl: e.target.value }))
+                      }
+                      placeholder="https://company.com/careers/..."
+                    />
+                    <Tooltip title="Fetch & auto-fill fields from this URL">
+                      <span>
+                        <Button
+                          variant="outlined"
+                          color="secondary"
+                          disabled={
+                            !form.jobUrl.trim() || fillingFromUrl || savingForm
+                          }
+                          onClick={() => void handleFillFromUrl()}
+                          startIcon={
+                            fillingFromUrl ? (
+                              <CircularProgress size={16} color="inherit" />
+                            ) : (
+                              <AutoAwesomeIcon />
+                            )
+                          }
+                          sx={{ whiteSpace: "nowrap", height: 40 }}
+                        >
+                          {fillingFromUrl ? "Filling..." : "Fill from URL"}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </Stack>
                 </Grid>
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <FormControl fullWidth size="small">
@@ -1046,6 +1239,21 @@ export const SpaceCvTracker = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* AI Import / Scaffold Job Listing Dialog */}
+      {spaceId && (
+        <ListingImportDialog
+          key={importKey}
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          spaceId={spaceId}
+          initialUrl={importTarget === "form" ? form.jobUrl : ""}
+          onExtracted={(result) => {
+            setImportOpen(false);
+            applyExtractedListing(result, importTarget);
+          }}
+        />
+      )}
     </Stack>
   );
 };
