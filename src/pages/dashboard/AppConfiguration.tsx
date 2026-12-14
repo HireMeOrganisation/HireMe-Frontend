@@ -19,6 +19,7 @@ import PsychologyIcon from "@mui/icons-material/Psychology";
 import SaveIcon from "@mui/icons-material/Save";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   getAdminConfigGet,
   postAdminConfigUpdateAuth,
@@ -28,6 +29,7 @@ import AiModelSlotCard from "../../components/AiModelSlotCard.tsx";
 import usePageStoreShallow from "../../stores/pageState.ts";
 
 export const AppConfiguration = () => {
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export const AppConfiguration = () => {
       if (cancelled) return;
 
       if (error || !data) {
-        setLoadError("Failed to load application configuration.");
+        setLoadError(i18n.t("appConfig.feedback.loadFailed"));
         setLoading(false);
         return;
       }
@@ -72,13 +74,15 @@ export const AppConfiguration = () => {
       setEnableDirectAiProfileChat(
         Boolean(data.auth?.enableDirectAiProfileChat),
       );
-      setMaxProfileImportFileSizeMb(data.auth?.maxProfileImportFileSizeMb ?? 25);
+      setMaxProfileImportFileSizeMb(
+        data.auth?.maxProfileImportFileSizeMb ?? 25,
+      );
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [i18n]);
 
   const handleSaveAuth = async () => {
     setSavingAuth(true);
@@ -98,7 +102,7 @@ export const AppConfiguration = () => {
       if (error || !data) {
         setAuthFeedback({
           severity: "error",
-          message: "Failed to save settings.",
+          message: t("appConfig.feedback.saveFailed"),
         });
         return;
       }
@@ -106,11 +110,13 @@ export const AppConfiguration = () => {
       setEnableDirectAiProfileChat(
         Boolean(data.enableDirectAiProfileChat ?? enableDirectAiProfileChat),
       );
-      setMaxProfileImportFileSizeMb(data.maxProfileImportFileSizeMb ?? maxProfileImportFileSizeMb);
+      setMaxProfileImportFileSizeMb(
+        data.maxProfileImportFileSizeMb ?? maxProfileImportFileSizeMb,
+      );
       await fetchPublicSettings();
       setAuthFeedback({
         severity: "success",
-        message: "General & security settings saved.",
+        message: t("appConfig.feedback.saved"),
       });
     } finally {
       setSavingAuth(false);
@@ -121,11 +127,10 @@ export const AppConfiguration = () => {
     <Stack spacing={2.5}>
       <Box>
         <Typography variant="h4" component="h1">
-          App Configuration
+          {t("appConfig.title")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Manage authentication controls and AI model providers. API keys are
-          configured in backend <code>appsettings*.json</code>.
+          <Trans i18nKey="appConfig.subtitle" components={{ code: <code /> }} />
         </Typography>
       </Box>
 
@@ -137,12 +142,12 @@ export const AppConfiguration = () => {
         <Tab
           icon={<SecurityIcon fontSize="small" />}
           iconPosition="start"
-          label="General & Security"
+          label={t("appConfig.tabs.general")}
         />
         <Tab
           icon={<PsychologyIcon fontSize="small" />}
           iconPosition="start"
-          label="AI Models"
+          label={t("appConfig.tabs.aiModels")}
         />
       </Tabs>
 
@@ -154,7 +159,7 @@ export const AppConfiguration = () => {
         >
           <CircularProgress size={22} />
           <Typography color="text.secondary">
-            Loading configuration...
+            {t("appConfig.loading")}
           </Typography>
         </Stack>
       )}
@@ -165,7 +170,9 @@ export const AppConfiguration = () => {
         <Card variant="outlined" sx={{ maxWidth: 640 }}>
           <CardContent>
             <Stack spacing={2}>
-              <Typography variant="h6">Authentication & Access</Typography>
+              <Typography variant="h6">
+                {t("appConfig.general.title")}
+              </Typography>
               <Divider />
 
               <FormControlLabel
@@ -175,7 +182,7 @@ export const AppConfiguration = () => {
                     onChange={(e) => setEnableLogin(e.target.checked)}
                   />
                 }
-                label="Enable User Login"
+                label={t("appConfig.general.enableLogin")}
               />
               <FormControlLabel
                 control={
@@ -184,7 +191,7 @@ export const AppConfiguration = () => {
                     onChange={(e) => setEnableRegistration(e.target.checked)}
                   />
                 }
-                label="Enable New User Registration"
+                label={t("appConfig.general.enableRegistration")}
               />
               <FormControlLabel
                 control={
@@ -193,7 +200,7 @@ export const AppConfiguration = () => {
                     onChange={(e) => setEnablePasswordReset(e.target.checked)}
                   />
                 }
-                label="Enable Password Reset Emails"
+                label={t("appConfig.general.enablePasswordReset")}
               />
               <FormControlLabel
                 control={
@@ -202,13 +209,13 @@ export const AppConfiguration = () => {
                     onChange={(e) => setEnableTurnstile(e.target.checked)}
                   />
                 }
-                label="Require Cloudflare Turnstile Verification"
+                label={t("appConfig.general.enableTurnstile")}
               />
 
               <Divider />
 
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                AI & Uploads
+                {t("appConfig.general.aiUploads")}
               </Typography>
 
               <FormControlLabel
@@ -220,11 +227,11 @@ export const AppConfiguration = () => {
                     }
                   />
                 }
-                label="Enable Direct AI Profile Chat (Space Data)"
+                label={t("appConfig.general.enableDirectAiChat")}
               />
 
               <TextField
-                label="Max Profile Import File Size (MB)"
+                label={t("appConfig.general.maxFileSize")}
                 type="number"
                 size="small"
                 fullWidth
@@ -236,7 +243,7 @@ export const AppConfiguration = () => {
                   );
                 }}
                 slotProps={{ htmlInput: { min: 0 } }}
-                helperText="Maximum size per uploaded PDF, TXT, or ZIP file in Space Data AI Import (0 = unlimited)."
+                helperText={t("appConfig.general.maxFileSizeHelper")}
               />
 
               {authFeedback && (
@@ -257,7 +264,7 @@ export const AppConfiguration = () => {
                     savingAuth ? <CircularProgress size={16} /> : <SaveIcon />
                   }
                 >
-                  Save Settings
+                  {t("appConfig.save")}
                 </Button>
               </Box>
             </Stack>
@@ -270,8 +277,8 @@ export const AppConfiguration = () => {
           <Grid size={{ xs: 12, lg: 6 }}>
             <AiModelSlotCard
               slot="Heavy"
-              title="Heavy Model"
-              description="Handles complex planning: CV tailoring blueprints, visual style direction, and profile structuring."
+              title={t("appConfig.slots.heavyTitle")}
+              description={t("appConfig.slots.heavyDescription")}
               initialConfig={config.heavyAi ?? {}}
               onSaved={(updated) =>
                 setConfig((prev) =>
@@ -283,8 +290,8 @@ export const AppConfiguration = () => {
           <Grid size={{ xs: 12, lg: 6 }}>
             <AiModelSlotCard
               slot="Workhorse"
-              title="Workhorse Model"
-              description="Handles fast execution: generating tailored CV HTML/CSS from the Heavy model's blueprint."
+              title={t("appConfig.slots.workhorseTitle")}
+              description={t("appConfig.slots.workhorseDescription")}
               initialConfig={config.workhorseAi ?? {}}
               onSaved={(updated) =>
                 setConfig((prev) =>

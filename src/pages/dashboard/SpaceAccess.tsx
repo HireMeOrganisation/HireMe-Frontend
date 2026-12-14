@@ -24,6 +24,7 @@ import {
 import DeleteIcon from "@mui/icons-material/Delete";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
   deleteSpacesBySpaceIdAccessByTargetUserId,
@@ -35,8 +36,20 @@ import {
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5176";
 
+const ROLE_LABEL_KEYS = {
+  Owner: "common.roles.owner",
+  Mod: "common.roles.mod",
+  Op: "common.roles.op",
+  User: "common.roles.user",
+  Moderator: "common.roles.moderator",
+} as const;
+
+const isKnownRole = (role: string): role is keyof typeof ROLE_LABEL_KEYS =>
+  role in ROLE_LABEL_KEYS;
+
 export const SpaceAccess = () => {
   const { spaceId } = useParams();
+  const { t, i18n } = useTranslation();
 
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -61,8 +74,7 @@ export const SpaceAccess = () => {
 
       if (error || !data) {
         setLoadError(
-          (error as ProblemDetails)?.detail ??
-            "Failed to load space access settings.",
+          (error as ProblemDetails)?.detail ?? i18n.t("spaceAccess.loadError"),
         );
         setLoading(false);
         return;
@@ -74,7 +86,7 @@ export const SpaceAccess = () => {
     return () => {
       cancelled = true;
     };
-  }, [spaceId]);
+  }, [spaceId, i18n]);
 
   const handleAddMod = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +104,7 @@ export const SpaceAccess = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to grant access.",
+            (error as ProblemDetails)?.detail ?? t("spaceAccess.grantError"),
         });
         return;
       }
@@ -101,14 +113,17 @@ export const SpaceAccess = () => {
       setUsernameOrEmail("");
       setFeedback({
         severity: "success",
-        message: "Moderator access granted.",
+        message: t("spaceAccess.grantSuccess"),
       });
     } finally {
       setSubmittingAdd(false);
     }
   };
 
-  const handleRemoveMod = async (targetUserId: string, username?: string | null) => {
+  const handleRemoveMod = async (
+    targetUserId: string,
+    username?: string | null,
+  ) => {
     if (!spaceId) return;
     setRemovingUserId(targetUserId);
     setFeedback(null);
@@ -121,7 +136,7 @@ export const SpaceAccess = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to revoke access.",
+            (error as ProblemDetails)?.detail ?? t("spaceAccess.revokeError"),
         });
         return;
       }
@@ -129,7 +144,9 @@ export const SpaceAccess = () => {
       setAccess(data);
       setFeedback({
         severity: "success",
-        message: `Revoked moderator access for ${username ?? "user"}.`,
+        message: t("spaceAccess.revokeSuccess", {
+          username: username ?? t("spaceAccess.userFallback"),
+        }),
       });
     } finally {
       setRemovingUserId(null);
@@ -144,13 +161,19 @@ export const SpaceAccess = () => {
         sx={{ py: 6, justifyContent: "center", alignItems: "center" }}
       >
         <CircularProgress size={24} />
-        <Typography color="text.secondary">Loading access list...</Typography>
+        <Typography color="text.secondary">
+          {t("spaceAccess.loading")}
+        </Typography>
       </Stack>
     );
   }
 
   if (loadError || !access) {
-    return <Alert severity="error">{loadError ?? "Access data unavailable."}</Alert>;
+    return (
+      <Alert severity="error">
+        {loadError ?? t("spaceAccess.unavailable")}
+      </Alert>
+    );
   }
 
   const mods = access.mods ?? [];
@@ -159,20 +182,15 @@ export const SpaceAccess = () => {
     <Stack spacing={2.5} sx={{ maxWidth: 820 }}>
       <Box>
         <Typography variant="h4" component="h1">
-          {access.spaceName} — Space Access
+          {t("spaceAccess.title", { name: access.spaceName ?? "" })}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Manage who can access this space. Moderators can manage profile data,
-          CV applications, and mailbox messages, while only the Owner (or an Op)
-          can grant or revoke moderator access.
+          {t("spaceAccess.subtitle")}
         </Typography>
       </Box>
 
       {!access.canManageAccess && (
-        <Alert severity="info">
-          You have Moderator access to this space. Only the Space Owner can add
-          or remove moderators.
-        </Alert>
+        <Alert severity="info">{t("spaceAccess.moderatorNotice")}</Alert>
       )}
 
       {feedback && (
@@ -186,7 +204,7 @@ export const SpaceAccess = () => {
         <CardContent>
           <Stack spacing={1.5}>
             <Typography variant="subtitle2" color="text.secondary">
-              Space Owner
+              {t("spaceAccess.ownerSection")}
             </Typography>
             <Stack
               direction="row"
@@ -217,7 +235,11 @@ export const SpaceAccess = () => {
                   </Typography>
                 </Box>
               </Stack>
-              <Chip label="Owner" color="primary" size="small" />
+              <Chip
+                label={t("common.roles.owner")}
+                color="primary"
+                size="small"
+              />
             </Stack>
           </Stack>
         </CardContent>
@@ -228,16 +250,18 @@ export const SpaceAccess = () => {
         <Card variant="outlined">
           <CardContent>
             <Stack spacing={1.5} component="form" onSubmit={handleAddMod}>
-              <Typography variant="h6">Grant Moderator Access</Typography>
+              <Typography variant="h6">
+                {t("spaceAccess.grantTitle")}
+              </Typography>
               <Divider />
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
                 <TextField
                   size="small"
                   fullWidth
-                  label="Username or Email"
+                  label={t("spaceAccess.grantLabel")}
                   value={usernameOrEmail}
                   onChange={(e) => setUsernameOrEmail(e.target.value)}
-                  placeholder="Enter an existing user's username or email..."
+                  placeholder={t("spaceAccess.grantPlaceholder")}
                 />
                 <Button
                   type="submit"
@@ -252,7 +276,7 @@ export const SpaceAccess = () => {
                   }
                   sx={{ whiteSpace: "nowrap" }}
                 >
-                  Add Mod
+                  {t("spaceAccess.addMod")}
                 </Button>
               </Stack>
             </Stack>
@@ -265,11 +289,13 @@ export const SpaceAccess = () => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Moderator</TableCell>
-              <TableCell>Role</TableCell>
-              <TableCell>Added</TableCell>
+              <TableCell>{t("spaceAccess.columns.moderator")}</TableCell>
+              <TableCell>{t("spaceAccess.columns.role")}</TableCell>
+              <TableCell>{t("spaceAccess.columns.added")}</TableCell>
               {access.canManageAccess && (
-                <TableCell align="right">Actions</TableCell>
+                <TableCell align="right">
+                  {t("spaceAccess.columns.actions")}
+                </TableCell>
               )}
             </TableRow>
           </TableHead>
@@ -282,7 +308,7 @@ export const SpaceAccess = () => {
                   sx={{ py: 3 }}
                 >
                   <Typography variant="body2" color="text.secondary">
-                    No moderators have been added to this space yet.
+                    {t("spaceAccess.empty")}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -298,7 +324,9 @@ export const SpaceAccess = () => {
                   >
                     <Avatar
                       src={
-                        mod.userId ? `${API_URL}/Avatar/${mod.userId}` : undefined
+                        mod.userId
+                          ? `${API_URL}/Avatar/${mod.userId}`
+                          : undefined
                       }
                       alt={mod.username ?? ""}
                       sx={{ width: 32, height: 32 }}
@@ -316,18 +344,28 @@ export const SpaceAccess = () => {
                   </Stack>
                 </TableCell>
                 <TableCell>
-                  <Chip label={mod.role ?? "Mod"} color="info" size="small" />
+                  <Chip
+                    label={
+                      mod.role && isKnownRole(mod.role)
+                        ? t(ROLE_LABEL_KEYS[mod.role])
+                        : (mod.role ?? t("common.roles.mod"))
+                    }
+                    color="info"
+                    size="small"
+                  />
                 </TableCell>
                 <TableCell>
                   <Typography variant="caption" color="text.secondary">
                     {mod.addedAt
-                      ? new Date(mod.addedAt).toLocaleDateString()
+                      ? new Intl.DateTimeFormat(i18n.language).format(
+                          new Date(mod.addedAt),
+                        )
                       : "—"}
                   </Typography>
                 </TableCell>
                 {access.canManageAccess && (
                   <TableCell align="right">
-                    <Tooltip title="Revoke Moderator Access">
+                    <Tooltip title={t("spaceAccess.revokeTooltip")}>
                       <span>
                         <IconButton
                           size="small"

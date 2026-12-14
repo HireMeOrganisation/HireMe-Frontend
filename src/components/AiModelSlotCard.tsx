@@ -24,6 +24,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   postAdminConfigFetchAiModels,
   postAdminConfigTestAiSlot,
@@ -40,15 +41,15 @@ const DEFAULT_OPENAI_URL = "https://api.openai.com/v1";
 const DEFAULT_OPENCODE_URL = "https://opencode.ai/inference/go/v1";
 const LEGACY_OPENCODE_URL = "https://opencode.ai/zen/go/v1";
 
-const REASONING_EFFORT_LEVELS: Array<{ value: string; label: string }> = [
-  { value: "", label: "Default (omit)" },
-  { value: "none", label: "None (disabled)" },
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "xhigh", label: "Extra High (xhigh)" },
-  { value: "max", label: "Max" },
-];
+const REASONING_EFFORT_LEVELS = [
+  { value: "", labelKey: "aiModel.effort.default" },
+  { value: "none", labelKey: "aiModel.effort.none" },
+  { value: "low", labelKey: "aiModel.effort.low" },
+  { value: "medium", labelKey: "aiModel.effort.medium" },
+  { value: "high", labelKey: "aiModel.effort.high" },
+  { value: "xhigh", labelKey: "aiModel.effort.xhigh" },
+  { value: "max", labelKey: "aiModel.effort.max" },
+] as const;
 
 interface AiModelSlotCardProps {
   slot: AiSlot;
@@ -65,6 +66,7 @@ export const AiModelSlotCard = ({
   initialConfig,
   onSaved,
 }: AiModelSlotCardProps) => {
+  const { t } = useTranslation();
   const [provider, setProvider] = useState<AiProviderType>(
     initialConfig.provider ?? "OpenAiCompatible",
   );
@@ -155,18 +157,22 @@ export const AiModelSlotCard = ({
       });
 
       if (error || !data) {
-        setFetchError("Failed to contact backend for model discovery.");
+        setFetchError(t("aiModel.feedback.fetchModelsFailed"));
         return;
       }
 
       if (!data.success) {
-        setFetchError(data.errorMessage || "Model discovery failed.");
+        setFetchError(
+          data.errorMessage || t("aiModel.feedback.discoveryFailed"),
+        );
         return;
       }
 
       const discovered = (data.models ?? []).filter((m) => Boolean(m.id));
       setAvailableModels(discovered);
-      setFetchSuccessNote(`Loaded ${discovered.length} model(s).`);
+      setFetchSuccessNote(
+        t("aiModel.feedback.modelsLoaded", { count: discovered.length }),
+      );
     } finally {
       setFetchingModels(false);
     }
@@ -184,7 +190,7 @@ export const AiModelSlotCard = ({
       if (error || !data) {
         setTestResult({
           success: false,
-          message: "Request failed while testing connection.",
+          message: t("aiModel.feedback.testFailed"),
           latencyMs: 0,
         });
         return;
@@ -220,7 +226,7 @@ export const AiModelSlotCard = ({
       if (error || !data) {
         setSaveFeedback({
           severity: "error",
-          message: "Failed to save AI slot configuration.",
+          message: t("aiModel.feedback.saveFailed"),
         });
         return;
       }
@@ -229,7 +235,7 @@ export const AiModelSlotCard = ({
       onSaved(data);
       setSaveFeedback({
         severity: "success",
-        message: `${title} configuration saved.`,
+        message: t("aiModel.feedback.saved", { title }),
       });
     } finally {
       setSaving(false);
@@ -263,28 +269,34 @@ export const AiModelSlotCard = ({
             <Chip
               size="small"
               color={slot === "Heavy" ? "secondary" : "primary"}
-              label={slot === "Heavy" ? "Architect" : "Builder"}
+              label={
+                slot === "Heavy"
+                  ? t("aiModel.roles.architect")
+                  : t("aiModel.roles.builder")
+              }
             />
           </Stack>
 
           <Divider />
 
           <FormControl fullWidth size="small">
-            <InputLabel id={`${slot}-provider-label`}>Provider</InputLabel>
+            <InputLabel id={`${slot}-provider-label`}>
+              {t("aiModel.provider.label")}
+            </InputLabel>
             <Select
               labelId={`${slot}-provider-label`}
-              label="Provider"
+              label={t("aiModel.provider.label")}
               value={provider}
               onChange={(e) =>
                 handleProviderChange(e.target.value as AiProviderType)
               }
             >
               <MenuItem value="OpenAiCompatible">
-                OpenAI-Compatible (OpenAI, OpenRouter, Ollama, Gemini)
+                {t("aiModel.provider.openAiCompatible")}
               </MenuItem>
               <MenuItem value="OpenCodeGo">OpenCode Go</MenuItem>
               <MenuItem value="AntigravityAgy">
-                Antigravity Agent (agy CLI)
+                {t("aiModel.provider.antigravity")}
               </MenuItem>
             </Select>
           </FormControl>
@@ -292,7 +304,7 @@ export const AiModelSlotCard = ({
           {isHttpProvider && (
             <>
               <TextField
-                label="Base URL"
+                label={t("aiModel.baseUrl.label")}
                 size="small"
                 fullWidth
                 value={baseUrl}
@@ -304,7 +316,7 @@ export const AiModelSlotCard = ({
                 }
                 helperText={
                   provider === "OpenCodeGo"
-                    ? "Default: https://opencode.ai/inference/go/v1 (sends x-opencode-session & custom User-Agent)"
+                    ? t("aiModel.baseUrl.opencodeHelper")
                     : undefined
                 }
               />
@@ -315,18 +327,15 @@ export const AiModelSlotCard = ({
                 variant="outlined"
               >
                 <Typography variant="caption" sx={{ display: "block" }}>
-                  {effectiveKeyConfigured ? (
-                    <>
-                      API key loaded from <code>appsettings</code> (
-                      <code>{slotKeyName}</code>).
-                    </>
-                  ) : (
-                    <>
-                      No API key set in <code>appsettings</code>. Configure{" "}
-                      <code>{slotKeyName}</code> in{" "}
-                      <code>appsettings*.json</code>.
-                    </>
-                  )}
+                  <Trans
+                    i18nKey={
+                      effectiveKeyConfigured
+                        ? "aiModel.apiKey.loaded"
+                        : "aiModel.apiKey.missing"
+                    }
+                    values={{ key: slotKeyName }}
+                    components={{ code: <code /> }}
+                  />
                 </Typography>
               </Alert>
 
@@ -335,11 +344,11 @@ export const AiModelSlotCard = ({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <FormControl fullWidth size="small">
                       <InputLabel id={`${slot}-wire-label`}>
-                        Wire Format
+                        {t("aiModel.wireFormat.label")}
                       </InputLabel>
                       <Select
                         labelId={`${slot}-wire-label`}
-                        label="Wire Format"
+                        label={t("aiModel.wireFormat.label")}
                         value={wireFormat}
                         onChange={(e) =>
                           setWireFormat(e.target.value as AiWireFormat)
@@ -357,11 +366,11 @@ export const AiModelSlotCard = ({
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <FormControl fullWidth size="small">
                       <InputLabel id={`${slot}-opencode-effort-label`}>
-                        Reasoning Effort
+                        {t("aiModel.effort.label")}
                       </InputLabel>
                       <Select
                         labelId={`${slot}-opencode-effort-label`}
-                        label="Reasoning Effort"
+                        label={t("aiModel.effort.label")}
                         value={effort}
                         onChange={(e) => setEffort(e.target.value)}
                       >
@@ -370,7 +379,7 @@ export const AiModelSlotCard = ({
                             key={opt.value || "default"}
                             value={opt.value}
                           >
-                            {opt.label}
+                            {t(opt.labelKey)}
                           </MenuItem>
                         ))}
                       </Select>
@@ -382,17 +391,17 @@ export const AiModelSlotCard = ({
               {provider === "OpenAiCompatible" && (
                 <FormControl fullWidth size="small">
                   <InputLabel id={`${slot}-openai-effort-label`}>
-                    Reasoning Effort
+                    {t("aiModel.effort.label")}
                   </InputLabel>
                   <Select
                     labelId={`${slot}-openai-effort-label`}
-                    label="Reasoning Effort"
+                    label={t("aiModel.effort.label")}
                     value={effort}
                     onChange={(e) => setEffort(e.target.value)}
                   >
                     {REASONING_EFFORT_LEVELS.map((opt) => (
                       <MenuItem key={opt.value || "default"} value={opt.value}>
-                        {opt.label}
+                        {t(opt.labelKey)}
                       </MenuItem>
                     ))}
                   </Select>
@@ -405,23 +414,23 @@ export const AiModelSlotCard = ({
             <Grid container spacing={1.5}>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
-                  label="agy Executable Path"
+                  label={t("aiModel.agy.executablePath")}
                   size="small"
                   fullWidth
                   value={executablePath}
                   onChange={(e) => setExecutablePath(e.target.value)}
                   placeholder="agy"
-                  helperText="Uses 'agy' from PATH or ~/.local/bin/agy"
+                  helperText={t("aiModel.agy.executablePathHelper")}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
-                  label="Custom Agent (optional)"
+                  label={t("aiModel.agy.customAgent")}
                   size="small"
                   fullWidth
                   value={agent}
                   onChange={(e) => setAgent(e.target.value)}
-                  placeholder="Leave blank for default agy agent"
+                  placeholder={t("aiModel.agy.customAgentPlaceholder")}
                 />
               </Grid>
             </Grid>
@@ -429,7 +438,11 @@ export const AiModelSlotCard = ({
 
           {/* Model Picker UI */}
           <Stack spacing={1}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: "flex-start" }}
+            >
               <Autocomplete<AiModelOption, false, false, true>
                 freeSolo
                 fullWidth
@@ -471,11 +484,11 @@ export const AiModelSlotCard = ({
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="Model"
+                    label={t("aiModel.model.label")}
                     placeholder={
                       provider === "AntigravityAgy"
-                        ? "Pick via Fetch Models or leave blank for default"
-                        : "Pick via Fetch Models or type a model ID"
+                        ? t("aiModel.model.placeholderAgy")
+                        : t("aiModel.model.placeholder")
                     }
                   />
                 )}
@@ -494,7 +507,7 @@ export const AiModelSlotCard = ({
                 }
                 sx={{ whiteSpace: "nowrap", minHeight: 40 }}
               >
-                Fetch Models
+                {t("aiModel.actions.fetchModels")}
               </Button>
             </Stack>
 
@@ -513,7 +526,7 @@ export const AiModelSlotCard = ({
           <Grid container spacing={1.5}>
             <Grid size={4}>
               <TextField
-                label="Timeout (s)"
+                label={t("aiModel.timeout.label")}
                 type="number"
                 size="small"
                 fullWidth
@@ -527,14 +540,14 @@ export const AiModelSlotCard = ({
                   );
                 }}
                 slotProps={{ htmlInput: { min: 0 } }}
-                helperText="0 = no timeout"
+                helperText={t("aiModel.timeout.helper")}
               />
             </Grid>
             {isHttpProvider && (
               <>
                 <Grid size={4}>
                   <TextField
-                    label="Temperature"
+                    label={t("aiModel.temperature.label")}
                     type="number"
                     size="small"
                     fullWidth
@@ -547,13 +560,17 @@ export const AiModelSlotCard = ({
                 </Grid>
                 <Grid size={4}>
                   <TextField
-                    label="Max Tokens"
+                    label={t("aiModel.maxTokens.label")}
                     type="number"
                     size="small"
                     fullWidth
                     value={maxTokens}
-                    onChange={(e) => setMaxTokens(Number(e.target.value) || 4096)}
-                    slotProps={{ htmlInput: { min: 64, max: 65536, step: 256 } }}
+                    onChange={(e) =>
+                      setMaxTokens(Number(e.target.value) || 4096)
+                    }
+                    slotProps={{
+                      htmlInput: { min: 64, max: 65536, step: 256 },
+                    }}
                   />
                 </Grid>
               </>
@@ -570,7 +587,9 @@ export const AiModelSlotCard = ({
               </Typography>
               {testResult.sampleOutput && (
                 <Typography variant="caption" sx={{ display: "block" }}>
-                  Output: {testResult.sampleOutput}
+                  {t("aiModel.test.output", {
+                    output: testResult.sampleOutput,
+                  })}
                 </Typography>
               )}
             </Alert>
@@ -585,7 +604,11 @@ export const AiModelSlotCard = ({
             </Alert>
           )}
 
-          <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ justifyContent: "flex-end" }}
+          >
             <Button
               variant="outlined"
               onClick={handleTestConnection}
@@ -594,7 +617,7 @@ export const AiModelSlotCard = ({
                 testing ? <CircularProgress size={16} /> : <PlayArrowIcon />
               }
             >
-              Test Connection
+              {t("aiModel.actions.testConnection")}
             </Button>
             <Button
               variant="contained"
@@ -602,7 +625,7 @@ export const AiModelSlotCard = ({
               disabled={saving}
               startIcon={saving ? <CircularProgress size={16} /> : <SaveIcon />}
             >
-              Save {slot} Slot
+              {t("aiModel.actions.saveSlot", { slot })}
             </Button>
           </Stack>
         </Stack>

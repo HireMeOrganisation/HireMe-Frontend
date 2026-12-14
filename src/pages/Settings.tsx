@@ -17,22 +17,24 @@ import {
 import * as React from "react";
 import { postAuthUpdateCredentials, postAvatarSetUserAvatar } from "../api";
 import CenterGrid from "../components/CenterGrid";
-import useUserStoreShallow, { useUserStore } from "../stores/userState.ts";
+import useUserStoreShallow from "../stores/userState.ts";
 import AvatarCropper, {
   type AvatarCropperHandle,
 } from "../components/AvatarCropper";
 import showLoadingScreenWhenAsync from "../helpers/loadingScreenHelper.ts";
+import { useTranslation } from "react-i18next";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const Settings = () => {
+  const { t } = useTranslation();
   const [avatar, username, email, fetchLoginData, login] = useUserStoreShallow(
     (state) => [
       state.avatar,
       state.username,
       state.email,
       state.fetchLoginData,
-      state.login
+      state.login,
     ],
   );
   const [newAvatar, setNewAvatar] = React.useState<File | null>(null);
@@ -64,24 +66,24 @@ export const Settings = () => {
     const username = usernameField.trim();
     const emailValue = emailField.trim();
     if (username.length < 3) {
-      setAlertMessage("Username must be at least 3 characters");
+      setAlertMessage(t("common.validation.usernameMin"));
       return;
     }
     if (!EMAIL_REGEX.test(emailValue)) {
-      setAlertMessage("Enter a valid email address");
+      setAlertMessage(t("common.validation.emailInvalid"));
       return;
     }
     if (!oldPassword) {
-      setAlertMessage("Please enter your current password.");
+      setAlertMessage(t("settings.currentPasswordRequired"));
       return;
     }
     if (enablePasswordChange) {
       if (newPassword.length < 8) {
-        setAlertMessage("Password must be at least 8 characters");
+        setAlertMessage(t("common.validation.passwordMin"));
         return;
       }
       if (newPassword !== confirmPassword) {
-        setAlertMessage("Passwords do not match");
+        setAlertMessage(t("common.validation.passwordMismatch"));
         return;
       }
     }
@@ -98,14 +100,12 @@ export const Settings = () => {
       if (error) {
         setAlertMessage(
           (error as { detail?: string | null }).detail ||
-            "Failed to update settings. Please try again.",
+            t("settings.updateFailed"),
         );
         return;
       }
       if (!data?.success) {
-        setAlertMessage(
-          data?.resultMessage || "Failed to update settings. Please try again.",
-        );
+        setAlertMessage(data?.resultMessage || t("settings.updateFailed"));
         return;
       }
       setOldPassword("");
@@ -117,7 +117,7 @@ export const Settings = () => {
       } else {
         await fetchLoginData();
       }
-      setSuccessMessage(data.resultMessage || "Settings updated successfully.");
+      setSuccessMessage(data.resultMessage || t("settings.updateSuccess"));
     });
   };
 
@@ -135,7 +135,7 @@ export const Settings = () => {
         await fetchLoginData();
         window.location.reload();
       } else {
-        setAlertMessage("Failed to save avatar. Please try again.");
+        setAlertMessage(t("settings.avatarSaveFailed"));
       }
     });
   };
@@ -165,7 +165,7 @@ export const Settings = () => {
                 component="h4"
                 sx={{ textAlign: "center" }}
               >
-                Settings
+                {t("settings.title")}
               </Typography>
               {alertMessage && <Alert severity="error">{alertMessage}</Alert>}
               {successMessage && (
@@ -195,12 +195,14 @@ export const Settings = () => {
                         component="h6"
                         sx={{ textAlign: "center" }}
                       >
-                        {newAvatar ? "New Avatar Preview" : "Current Avatar"}
+                        {newAvatar
+                          ? t("settings.newAvatarPreview")
+                          : t("settings.currentAvatar")}
                       </Typography>
                     </Stack>
                     <Stack spacing={1}>
                       <Typography variant="subtitle1" component="p">
-                        Upload a new avatar:
+                        {t("settings.uploadNewAvatar")}
                       </Typography>
                       <FormControl>
                         <Input
@@ -208,7 +210,9 @@ export const Settings = () => {
                           type="file"
                           onChange={handleAvatarUpload}
                         />
-                        <FormHelperText>Max size: 12MB.</FormHelperText>
+                        <FormHelperText>
+                          {t("settings.maxAvatarSize")}
+                        </FormHelperText>
                       </FormControl>
                     </Stack>
                     {newAvatar && (
@@ -219,14 +223,14 @@ export const Settings = () => {
                           color="primary"
                           onClick={handleSaveAvatar}
                         >
-                          Update Avatar
+                          {t("settings.updateAvatar")}
                         </Button>
                         <Button
                           variant="contained"
                           color="error"
                           onClick={cancelAvatarChange}
                         >
-                          Cancel
+                          {t("common.actions.cancel")}
                         </Button>
                       </>
                     )}
@@ -235,7 +239,9 @@ export const Settings = () => {
                 <Grid size={6}>
                   <Stack spacing={2}>
                     <FormControl>
-                      <InputLabel htmlFor="username">Username</InputLabel>
+                      <InputLabel htmlFor="username">
+                        {t("settings.username")}
+                      </InputLabel>
                       <Input
                         id="username"
                         value={usernameField}
@@ -243,7 +249,9 @@ export const Settings = () => {
                       />
                     </FormControl>
                     <FormControl>
-                      <InputLabel htmlFor="email">Email</InputLabel>
+                      <InputLabel htmlFor="email">
+                        {t("settings.email")}
+                      </InputLabel>
                       <Input
                         id="email"
                         value={emailField}
@@ -251,7 +259,11 @@ export const Settings = () => {
                       />
                     </FormControl>
                     <FormControl>
-                      <InputLabel htmlFor="password">{enablePasswordChange ?  "Old Password" : "Current Password"}</InputLabel>
+                      <InputLabel htmlFor="password">
+                        {enablePasswordChange
+                          ? t("settings.oldPassword")
+                          : t("settings.currentPassword")}
+                      </InputLabel>
                       <Input
                         id="password"
                         type="password"
@@ -264,16 +276,20 @@ export const Settings = () => {
                         control={
                           <Checkbox
                             checked={enablePasswordChange}
-                            onChange={(e) => setEnablePasswordChange(e.target.checked)}
+                            onChange={(e) =>
+                              setEnablePasswordChange(e.target.checked)
+                            }
                           />
                         }
-                        label="Change Password"
+                        label={t("settings.changePassword")}
                       />
                     </FormControl>
                     {enablePasswordChange && (
                       <>
                         <FormControl>
-                          <InputLabel htmlFor="new-password">New Password</InputLabel>
+                          <InputLabel htmlFor="new-password">
+                            {t("settings.newPassword")}
+                          </InputLabel>
                           <Input
                             id="new-password"
                             type="password"
@@ -282,7 +298,9 @@ export const Settings = () => {
                           />
                         </FormControl>
                         <FormControl>
-                          <InputLabel htmlFor="confirm-new-password">Confirm New Password</InputLabel>
+                          <InputLabel htmlFor="confirm-new-password">
+                            {t("settings.confirmNewPassword")}
+                          </InputLabel>
                           <Input
                             id="confirm-new-password"
                             type="password"
@@ -298,7 +316,7 @@ export const Settings = () => {
                       color="primary"
                       onClick={handleSave}
                     >
-                      Save Settings
+                      {t("settings.save")}
                     </Button>
                   </Stack>
                 </Grid>

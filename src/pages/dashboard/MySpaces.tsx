@@ -1,11 +1,14 @@
+import { useTranslation } from "react-i18next";
 import SpacesList from "../../components/SpacesList.tsx";
 
 export const MySpaces = () => {
+  const { t } = useTranslation();
+
   return (
     <SpacesList
       mode="my"
-      title="My Spaces"
-      subtitle="Spaces (person profiles) that you own or moderate."
+      title={t("dashboard.mySpaces")}
+      subtitle={t("spaces.mySpaces.subtitle")}
     />
   );
 };

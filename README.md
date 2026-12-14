@@ -30,20 +30,22 @@
   - **App Configuration:** Toggle login, registration, password reset, Cloudflare Turnstile, Direct AI Profile Chat, configure max upload file size (`0` = unlimited), and configure/discover/test the **Heavy** and **Workhorse** AI model slots.
 - **Theme & Account Settings:**
   - Light and Dark color schemes (`src/themes.ts`), avatar cropping (`react-avatar-editor`), password changes, and password recovery flow.
+  - **Multilingual UI** in English, German and Polish with a persistent language switcher in the top app bar.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | React 19 + TypeScript |
-| Build Tool | Vite 8 |
-| UI Library | Material UI v9 (`@mui/material`, `@mui/icons-material`) |
-| Routing | React Router v8 (`react-router`) |
-| State Management | Zustand v5 (`zustand`) |
-| API Client | `@hey-api/openapi-ts` + `@hey-api/client-axios` + Axios |
-| Bot Protection | Cloudflare Turnstile (`@marsidev/react-turnstile`) |
+| Layer                | Technology                                              |
+| -------------------- | ------------------------------------------------------- |
+| Framework            | React 19 + TypeScript                                   |
+| Build Tool           | Vite 8                                                  |
+| UI Library           | Material UI v9 (`@mui/material`, `@mui/icons-material`) |
+| Routing              | React Router v8 (`react-router`)                        |
+| State Management     | Zustand v5 (`zustand`)                                  |
+| API Client           | `@hey-api/openapi-ts` + `@hey-api/client-axios` + Axios |
+| Bot Protection       | Cloudflare Turnstile (`@marsidev/react-turnstile`)      |
+| Internationalization | i18next + react-i18next (English, German, Polish)       |
 
 ---
 
@@ -61,6 +63,8 @@ Environment variables are loaded from `.env.development` and `.env.production`:
 ```dotenv
 VITE_API_URL=http://localhost:5176
 VITE_TURNSTILE_SITE_KEY=YOUR_CLOUDFLARE_TURNSTILE_SITE_KEY
+# Optional: en, de or pl. Empty = use the browser language.
+VITE_DEFAULT_LANGUAGE=
 ```
 
 ---
@@ -93,6 +97,30 @@ VITE_TURNSTILE_SITE_KEY=YOUR_CLOUDFLARE_TURNSTILE_SITE_KEY
    ```bash
    npm run lint
    ```
+
+---
+
+## Internationalization
+
+The UI ships in **English**, **German** and **Polish**. Translations live in `src/i18n/locales/<language>/` as typed TypeScript modules. English is the source of truth: `de` and `pl` are checked by `tsc` so every English key must exist in both (extra keys, such as language-specific plural forms, are allowed). Keys are namespaced by feature, e.g. `cv.tracker.title` or `common.actions.save`.
+
+The initial language is resolved in this order:
+
+1. The visitor's persisted choice in `localStorage` (`hireme.language`).
+2. `VITE_DEFAULT_LANGUAGE` from the environment (`en`, `de` or `pl`), if set.
+3. The browser's preferred languages.
+4. English.
+
+Set `VITE_DEFAULT_LANGUAGE=de` (or `en` / `pl`) to pin the first-visit language for your instance; leave it empty to keep automatic browser detection. Users can switch at any time with the globe icon in the top app bar; the choice is persisted and the document `lang` attribute plus Material UI's built-in labels are updated as well.
+
+Vite inlines `VITE_DEFAULT_LANGUAGE` at build time, so rebuild and redeploy after changing it (the dev server restarts automatically when an `.env` file changes).
+
+To add a language:
+
+1. Add `{ code, label, nativeLabel }` to `SUPPORTED_LANGUAGES` in `src/i18n/language.ts`.
+2. Create `src/i18n/locales/<code>/` with the same section modules as `locales/en/`.
+3. Register the bundle in `src/i18n/locales/index.ts`.
+4. Add Material UI's locale object to `MUI_LOCALES` in `src/App.tsx` so built-in component labels are translated too.
 
 ---
 
@@ -147,6 +175,10 @@ hire-me/
 │   │   └── SpacesList.tsx           # Compact table view shared by My Spaces & All Spaces
 │   ├── helpers/
 │   │   └── loadingScreenHelper.ts   # Async loading screen wrapper
+│   ├── i18n/
+│   │   ├── locales/{en,de,pl}/       # Typed translation modules (en is the source of truth)
+│   │   ├── index.ts                  # i18next initialization & language switcher helper
+│   │   └── language.ts               # Supported languages, detection & persistence
 │   ├── pages/
 │   │   ├── Dashboard.tsx            # Authenticated dashboard shell
 │   │   ├── Home.tsx / Login.tsx / ResetPassword.tsx / Settings.tsx
@@ -169,3 +201,4 @@ hire-me/
 - **MUI v9 Strict System Props:** Place layout and typography system props (`alignItems`, `justifyContent`, `flexWrap`, `fontWeight`, `display`) inside `sx={{ ... }}` rather than as top-level props on `Stack`/`Typography`, and use standard `@mui/icons-material` icon names (without legacy `*Outline` suffixes).
 - **React 19 ESLint Rules:** Avoid synchronous `setState` inside `useEffect` (`react-hooks/set-state-in-effect` — use async IIFEs with a `cancelled` flag) and avoid mutating refs during render (`react-hooks/refs`).
 - **Generated API Client:** Do not hand-edit files in `src/api/`; regenerate them with `npm run scaffold`.
+- **Translations:** Never hardcode user-visible text. Add a key to the matching module in `src/i18n/locales/en/`, mirror it in `de` and `pl`, then use `t("namespace.key")`. English keys are type-checked, and `tsc` fails if `de` or `pl` is missing a key.

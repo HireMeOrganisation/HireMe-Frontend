@@ -1,0 +1,30 @@
+const settings = {
+  title: "Settings",
+  currentAvatar: "Current Avatar",
+  newAvatarPreview: "New Avatar Preview",
+  uploadNewAvatar: "Upload a new avatar:",
+  maxAvatarSize: "Max size: 12MB.",
+  updateAvatar: "Update Avatar",
+  username: "Username",
+  email: "Email",
+  oldPassword: "Old Password",
+  currentPassword: "Current Password",
+  changePassword: "Change Password",
+  newPassword: "New Password",
+  confirmNewPassword: "Confirm New Password",
+  save: "Save Settings",
+  currentPasswordRequired: "Please enter your current password.",
+  updateFailed: "Failed to update settings. Please try again.",
+  updateSuccess: "Settings updated successfully.",
+  avatarSaveFailed: "Failed to save avatar. Please try again.",
+  avatar: {
+    dragHint: "Drag to reposition, scroll to zoom",
+    zoom: "Zoom",
+    rotation: "Rotation",
+    rotateLeft: "Rotate left 90°",
+    rotateRight: "Rotate right 90°",
+    reset: "Reset",
+  },
+};
+
+export default settings;

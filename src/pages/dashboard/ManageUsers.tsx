@@ -34,6 +34,7 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import { useCallback, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   deleteAdminUsersDeleteByUserId,
   getAdminUsersList,
@@ -59,6 +60,7 @@ const getErrorDetail = (error: unknown, fallback: string): string => {
 };
 
 export const ManageUsers = () => {
+  const { t, i18n } = useTranslation();
   const [currentUserId] = useUserStoreShallow((state) => [state.id]);
 
   const [users, setUsers] = useState<UserDto[]>([]);
@@ -93,26 +95,31 @@ export const ManageUsers = () => {
   const [deleteTarget, setDeleteTarget] = useState<UserDto | null>(null);
   const [submittingDelete, setSubmittingDelete] = useState<boolean>(false);
 
-  const loadUsers = useCallback(async (searchQuery?: string) => {
-    setLoading(true);
-    try {
-      const { data, error } = await getAdminUsersList({
-        query: searchQuery?.trim() ? { search: searchQuery.trim() } : undefined,
-      });
-
-      if (error || !data) {
-        setFeedback({
-          severity: "error",
-          message: "Failed to load users.",
+  const loadUsers = useCallback(
+    async (searchQuery?: string) => {
+      setLoading(true);
+      try {
+        const { data, error } = await getAdminUsersList({
+          query: searchQuery?.trim()
+            ? { search: searchQuery.trim() }
+            : undefined,
         });
-        return;
-      }
 
-      setUsers(data);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        if (error || !data) {
+          setFeedback({
+            severity: "error",
+            message: t("users.feedback.loadFailed"),
+          });
+          return;
+        }
+
+        setUsers(data);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +130,7 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: "Failed to load users.",
+          message: i18n.t("users.feedback.loadFailed"),
         });
       } else {
         setUsers(data);
@@ -133,7 +140,7 @@ export const ManageUsers = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [i18n]);
 
   const replaceUser = (updated: UserDto) => {
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -150,14 +157,22 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to update active status."),
+          message: getErrorDetail(
+            error,
+            t("users.feedback.toggleActiveFailed"),
+          ),
         });
         return;
       }
       replaceUser(data);
       setFeedback({
         severity: "success",
-        message: `${data.username} is now ${data.isActive ? "enabled" : "disabled"}.`,
+        message: t(
+          data.isActive
+            ? "users.feedback.activeEnabled"
+            : "users.feedback.activeDisabled",
+          { name: data.username },
+        ),
       });
     } finally {
       setBusyUserId(null);
@@ -175,14 +190,17 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to toggle operator status."),
+          message: getErrorDetail(error, t("users.feedback.toggleOpFailed")),
         });
         return;
       }
       replaceUser(data);
       setFeedback({
         severity: "success",
-        message: `${data.username} ${data.isOp ? "granted" : "revoked"} Op privileges.`,
+        message: t(
+          data.isOp ? "users.feedback.opGranted" : "users.feedback.opRevoked",
+          { name: data.username },
+        ),
       });
     } finally {
       setBusyUserId(null);
@@ -200,14 +218,14 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to unban user."),
+          message: getErrorDetail(error, t("users.feedback.unbanFailed")),
         });
         return;
       }
       replaceUser(data);
       setFeedback({
         severity: "success",
-        message: `${data.username} has been unbanned.`,
+        message: t("users.feedback.unbanned", { name: data.username }),
       });
     } finally {
       setBusyUserId(null);
@@ -229,7 +247,7 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to ban user."),
+          message: getErrorDetail(error, t("users.feedback.banFailed")),
         });
         return;
       }
@@ -238,7 +256,7 @@ export const ManageUsers = () => {
       setBanReason("");
       setFeedback({
         severity: "success",
-        message: `${data.username} has been banned and logged out.`,
+        message: t("users.feedback.banned", { name: data.username }),
       });
     } finally {
       setSubmittingBan(false);
@@ -259,7 +277,10 @@ export const ManageUsers = () => {
       if (error) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to change password."),
+          message: getErrorDetail(
+            error,
+            t("users.feedback.changePasswordFailed"),
+          ),
         });
         return;
       }
@@ -268,7 +289,7 @@ export const ManageUsers = () => {
       setResetPasswordValue("");
       setFeedback({
         severity: "success",
-        message: `Password updated for ${targetName}. Existing sessions were invalidated.`,
+        message: t("users.feedback.passwordUpdated", { name: targetName }),
       });
     } finally {
       setSubmittingPassword(false);
@@ -286,13 +307,18 @@ export const ManageUsers = () => {
       if (error) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to invalidate user sessions."),
+          message: getErrorDetail(
+            error,
+            t("users.feedback.invalidateSessionsFailed"),
+          ),
         });
         return;
       }
       setFeedback({
         severity: "success",
-        message: `Invalidated all active sessions for ${user.username}.`,
+        message: t("users.feedback.sessionsInvalidated", {
+          name: user.username,
+        }),
       });
     } finally {
       setBusyUserId(null);
@@ -310,7 +336,7 @@ export const ManageUsers = () => {
       if (error) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to delete user."),
+          message: getErrorDetail(error, t("users.feedback.deleteFailed")),
         });
         return;
       }
@@ -320,7 +346,7 @@ export const ManageUsers = () => {
       setDeleteTarget(null);
       setFeedback({
         severity: "success",
-        message: `User ${deletedName} permanently deleted.`,
+        message: t("users.feedback.deleted", { name: deletedName }),
       });
     } finally {
       setSubmittingDelete(false);
@@ -343,7 +369,7 @@ export const ManageUsers = () => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: getErrorDetail(error, "Failed to create user."),
+          message: getErrorDetail(error, t("users.feedback.createFailed")),
         });
         return;
       }
@@ -356,7 +382,7 @@ export const ManageUsers = () => {
       setNewIsOp(false);
       setFeedback({
         severity: "success",
-        message: `Created user ${data.username}.`,
+        message: t("users.feedback.created", { name: data.username }),
       });
     } finally {
       setSubmittingCreate(false);
@@ -375,11 +401,10 @@ export const ManageUsers = () => {
       >
         <Box>
           <Typography variant="h4" component="h1">
-            Manage Users
+            {t("users.title")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Manage accounts, toggle Operator privileges, reset passwords,
-            disable or ban users.
+            {t("users.subtitle")}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1}>
@@ -389,14 +414,14 @@ export const ManageUsers = () => {
             onClick={() => void loadUsers(search)}
             disabled={loading}
           >
-            Refresh
+            {t("common.actions.refresh")}
           </Button>
           <Button
             variant="contained"
             startIcon={<PersonAddIcon />}
             onClick={() => setCreateOpen(true)}
           >
-            Create User
+            {t("users.actions.create")}
           </Button>
         </Stack>
       </Stack>
@@ -413,7 +438,7 @@ export const ManageUsers = () => {
         <TextField
           size="small"
           fullWidth
-          placeholder="Search by username or email..."
+          placeholder={t("users.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -427,7 +452,7 @@ export const ManageUsers = () => {
           }}
         />
         <Button type="submit" variant="outlined">
-          Search
+          {t("common.actions.search")}
         </Button>
       </Stack>
 
@@ -441,12 +466,12 @@ export const ManageUsers = () => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>User</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Joined</TableCell>
-              <TableCell align="center">Active</TableCell>
-              <TableCell align="center">Op</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell>{t("users.table.user")}</TableCell>
+              <TableCell>{t("users.table.status")}</TableCell>
+              <TableCell>{t("users.table.joined")}</TableCell>
+              <TableCell align="center">{t("users.table.active")}</TableCell>
+              <TableCell align="center">{t("users.table.op")}</TableCell>
+              <TableCell align="right">{t("users.table.actions")}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -462,7 +487,7 @@ export const ManageUsers = () => {
               <TableRow>
                 <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                   <Typography color="text.secondary">
-                    No users found.
+                    {t("users.empty")}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -482,7 +507,9 @@ export const ManageUsers = () => {
                         sx={{ alignItems: "center" }}
                       >
                         <Avatar
-                          src={user.id ? `${API_URL}/Avatar/${user.id}` : undefined}
+                          src={
+                            user.id ? `${API_URL}/Avatar/${user.id}` : undefined
+                          }
                           alt={user.username ?? ""}
                           sx={{ width: 34, height: 34 }}
                         >
@@ -494,11 +521,18 @@ export const ManageUsers = () => {
                             spacing={0.75}
                             sx={{ alignItems: "center" }}
                           >
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography
+                              variant="body2"
+                              sx={{ fontWeight: 600 }}
+                            >
                               {user.username}
                             </Typography>
                             {isSelf && (
-                              <Chip label="You" size="small" variant="outlined" />
+                              <Chip
+                                label={t("users.self")}
+                                size="small"
+                                variant="outlined"
+                              />
                             )}
                           </Stack>
                           <Typography variant="caption" color="text.secondary">
@@ -518,29 +552,39 @@ export const ManageUsers = () => {
                           <Tooltip
                             title={
                               user.banReason
-                                ? `Reason: ${user.banReason}`
-                                : "User is banned"
+                                ? t("users.banReason", {
+                                    reason: user.banReason,
+                                  })
+                                : t("users.bannedTooltip")
                             }
                           >
-                            <Chip label="Banned" size="small" color="error" />
+                            <Chip
+                              label={t("users.status.banned")}
+                              size="small"
+                              color="error"
+                            />
                           </Tooltip>
                         ) : user.isActive ? (
                           <Chip
-                            label="Active"
+                            label={t("users.status.active")}
                             size="small"
                             color="success"
                             variant="outlined"
                           />
                         ) : (
                           <Chip
-                            label="Disabled"
+                            label={t("users.status.disabled")}
                             size="small"
                             color="warning"
                             variant="outlined"
                           />
                         )}
                         {user.isOp && (
-                          <Chip label="Op" size="small" color="secondary" />
+                          <Chip
+                            label={t("common.roles.op")}
+                            size="small"
+                            color="secondary"
+                          />
                         )}
                       </Stack>
                     </TableCell>
@@ -548,7 +592,9 @@ export const ManageUsers = () => {
                     <TableCell>
                       <Typography variant="caption" color="text.secondary">
                         {user.dateJoined
-                          ? new Date(user.dateJoined).toLocaleDateString()
+                          ? new Intl.DateTimeFormat(i18n.language).format(
+                              new Date(user.dateJoined),
+                            )
                           : "—"}
                       </Typography>
                     </TableCell>
@@ -578,7 +624,7 @@ export const ManageUsers = () => {
                         spacing={0.5}
                         sx={{ justifyContent: "flex-end" }}
                       >
-                        <Tooltip title="Change Password">
+                        <Tooltip title={t("users.actions.changePassword")}>
                           <span>
                             <IconButton
                               size="small"
@@ -594,7 +640,7 @@ export const ManageUsers = () => {
                         </Tooltip>
 
                         {user.isBanned ? (
-                          <Tooltip title="Unban User">
+                          <Tooltip title={t("users.actions.unban")}>
                             <span>
                               <IconButton
                                 size="small"
@@ -607,7 +653,7 @@ export const ManageUsers = () => {
                             </span>
                           </Tooltip>
                         ) : (
-                          <Tooltip title="Ban User">
+                          <Tooltip title={t("users.actions.ban")}>
                             <span>
                               <IconButton
                                 size="small"
@@ -624,7 +670,7 @@ export const ManageUsers = () => {
                           </Tooltip>
                         )}
 
-                        <Tooltip title="Force Sign Out (Invalidate Tokens)">
+                        <Tooltip title={t("users.actions.forceSignOut")}>
                           <span>
                             <IconButton
                               size="small"
@@ -636,7 +682,7 @@ export const ManageUsers = () => {
                           </span>
                         </Tooltip>
 
-                        <Tooltip title="Delete User">
+                        <Tooltip title={t("users.actions.deleteUser")}>
                           <span>
                             <IconButton
                               size="small"
@@ -664,18 +710,18 @@ export const ManageUsers = () => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Create New User</DialogTitle>
+        <DialogTitle>{t("users.createDialog.title")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
-              label="Username"
+              label={t("users.fields.username")}
               size="small"
               fullWidth
               value={newUsername}
               onChange={(e) => setNewUsername(e.target.value)}
             />
             <TextField
-              label="Email"
+              label={t("users.fields.email")}
               type="email"
               size="small"
               fullWidth
@@ -683,11 +729,11 @@ export const ManageUsers = () => {
               onChange={(e) => setNewEmail(e.target.value)}
             />
             <TextField
-              label="Password"
+              label={t("users.fields.password")}
               type="password"
               size="small"
               fullWidth
-              helperText="Minimum 8 characters"
+              helperText={t("users.fields.passwordHelper")}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -699,7 +745,7 @@ export const ManageUsers = () => {
                     onChange={(e) => setNewIsActive(e.target.checked)}
                   />
                 }
-                label="Active"
+                label={t("users.fields.active")}
               />
               <FormControlLabel
                 control={
@@ -709,7 +755,7 @@ export const ManageUsers = () => {
                     onChange={(e) => setNewIsOp(e.target.checked)}
                   />
                 }
-                label="Operator (Op)"
+                label={t("users.fields.operator")}
               />
             </Stack>
           </Stack>
@@ -719,7 +765,7 @@ export const ManageUsers = () => {
             onClick={() => setCreateOpen(false)}
             disabled={submittingCreate}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -731,7 +777,7 @@ export const ManageUsers = () => {
               newPassword.length < 8
             }
           >
-            Create
+            {t("common.actions.create")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -744,20 +790,21 @@ export const ManageUsers = () => {
         maxWidth="xs"
       >
         <DialogTitle>
-          Change Password — {passwordTarget?.username}
+          {t("users.passwordDialog.title", {
+            name: passwordTarget?.username,
+          })}
         </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Setting a new password will immediately invalidate all active
-              sessions for this user.
+              {t("users.passwordDialog.description")}
             </Typography>
             <TextField
-              label="New Password"
+              label={t("users.passwordDialog.newPassword")}
               type="password"
               size="small"
               fullWidth
-              helperText="Minimum 8 characters"
+              helperText={t("users.fields.passwordHelper")}
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
             />
@@ -768,14 +815,14 @@ export const ManageUsers = () => {
             onClick={() => setPasswordTarget(null)}
             disabled={submittingPassword}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
             onClick={handleConfirmChangePassword}
             disabled={submittingPassword || resetPasswordValue.length < 8}
           >
-            Update Password
+            {t("users.passwordDialog.submit")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -787,15 +834,16 @@ export const ManageUsers = () => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Ban User — {banTarget?.username}</DialogTitle>
+        <DialogTitle>
+          {t("users.banDialog.title", { name: banTarget?.username })}
+        </DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Banned users are logged out immediately and blocked from signing
-              in until unbanned.
+              {t("users.banDialog.description")}
             </Typography>
             <TextField
-              label="Ban Reason (optional)"
+              label={t("users.banDialog.reason")}
               size="small"
               fullWidth
               multiline
@@ -807,7 +855,7 @@ export const ManageUsers = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setBanTarget(null)} disabled={submittingBan}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -815,7 +863,7 @@ export const ManageUsers = () => {
             onClick={handleConfirmBan}
             disabled={submittingBan}
           >
-            Ban User
+            {t("users.banDialog.submit")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -827,12 +875,19 @@ export const ManageUsers = () => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Delete User — {deleteTarget?.username}</DialogTitle>
+        <DialogTitle>
+          {t("users.deleteDialog.title", { name: deleteTarget?.username })}
+        </DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            Are you sure you want to permanently delete{" "}
-            <strong>{deleteTarget?.username}</strong> ({deleteTarget?.email})?
-            This action cannot be undone.
+            <Trans
+              i18nKey="users.deleteDialog.message"
+              values={{
+                name: deleteTarget?.username,
+                email: deleteTarget?.email,
+              }}
+              components={{ strong: <strong /> }}
+            />
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -840,7 +895,7 @@ export const ManageUsers = () => {
             onClick={() => setDeleteTarget(null)}
             disabled={submittingDelete}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -848,7 +903,7 @@ export const ManageUsers = () => {
             onClick={handleConfirmDelete}
             disabled={submittingDelete}
           >
-            Delete Permanently
+            {t("users.deleteDialog.submit")}
           </Button>
         </DialogActions>
       </Dialog>

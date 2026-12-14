@@ -21,13 +21,13 @@ import SpaceDashboardIcon from "@mui/icons-material/SpaceDashboard";
 import StorageIcon from "@mui/icons-material/Storage";
 import ViewListIcon from "@mui/icons-material/ViewList";
 import WorkspacesIcon from "@mui/icons-material/Workspaces";
-import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
 import * as React from "react";
 import { useEffect, useState } from "react";
 import { matchPath, useLocation, useNavigate, useParams } from "react-router";
 import { WorkHistory } from "@mui/icons-material";
 import useUserStoreShallow from "../stores/userState.ts";
 import useSpaceStoreShallow from "../stores/spaceState.ts";
+import { useTranslation } from "react-i18next";
 
 interface ItemProps {
   name: string;
@@ -163,6 +163,7 @@ const Item = ({
 };
 
 export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
+  const { t } = useTranslation();
   const { spaceId } = useParams();
   const hasSelectedSpace = Boolean(spaceId);
   const [isOp] = useUserStoreShallow((state) => [state.isOp]);
@@ -186,8 +187,8 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
   const currentSpaceSubtitle = hasSelectedSpace
     ? currentSpace?.id === spaceId
       ? (currentSpace?.name ?? spaceId)
-      : "Loading space..."
-    : "No space selected";
+      : t("dashboard.loadingSpace")
+    : t("dashboard.noSpaceSelected");
 
   return (
     <Paper
@@ -200,7 +201,7 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
     >
       <Stack spacing={1}>
         <Item
-          name="Current Space"
+          name={t("dashboard.currentSpace")}
           subtitle={currentSpaceSubtitle}
           icon={<SpaceDashboardIcon />}
           clickable={false}
@@ -208,68 +209,69 @@ export const DashboardSidebar = ({ sx }: { sx?: SxProps }) => {
           disabled={!hasSelectedSpace}
         >
           <Item
-            name="CV Tracker"
+            name={t("dashboard.cvTracker")}
             icon={<WorkHistory />}
             to={spaceId ? `/dashboard/space/${spaceId}/cv-tracker` : undefined}
-          /><Item
-            name="Data"
+          />
+          <Item
+            name={t("dashboard.data")}
             icon={<StorageIcon />}
             to={spaceId ? `/dashboard/space/${spaceId}/data` : undefined}
           />
           <Item
-            name="Mailbox"
+            name={t("dashboard.mailbox")}
             icon={<MailIcon />}
             to={spaceId ? `/dashboard/space/${spaceId}/mailbox` : undefined}
           />
           <Item
-            name="Access"
+            name={t("dashboard.access")}
             icon={<SecurityIcon />}
             to={spaceId ? `/dashboard/space/${spaceId}/access` : undefined}
           />
         </Item>
 
         <Item
-          name="Spaces"
+          name={t("dashboard.spaces")}
           icon={<WorkspacesIcon />}
           clickable={false}
           alwaysOpen={true}
         >
           <Item
-            name="My Spaces"
+            name={t("dashboard.mySpaces")}
             icon={<ViewListIcon />}
             to="/dashboard/my-spaces"
           />
           <Item
-            name="Create New Space"
+            name={t("dashboard.createNewSpace")}
             icon={<AddCircleOutlineIcon />}
             to="/dashboard/spaces/new"
           />
         </Item>
 
         <Item
-          name="Administration"
+          name={t("dashboard.administration")}
           icon={<AdminPanelSettingsIcon />}
           clickable={false}
           alwaysOpen={true}
           show={isOp}
         >
           <Item
-            name="All Spaces"
+            name={t("dashboard.allSpaces")}
             icon={<ViewListIcon />}
             to="/dashboard/all-spaces"
           />
           <Item
-            name="Manage Users"
+            name={t("dashboard.manageUsers")}
             icon={<GroupIcon />}
             to="/dashboard/users"
           />
           <Item
-            name="Hangfire"
+            name={t("dashboard.hangfire")}
             icon={<ScheduleIcon />}
             to="/dashboard/hangfire"
           />
           <Item
-            name="App Configuration"
+            name={t("dashboard.appConfiguration")}
             icon={<SettingsIcon />}
             to="/dashboard/app-configuration"
           />

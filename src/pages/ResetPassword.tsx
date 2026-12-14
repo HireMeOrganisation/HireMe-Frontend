@@ -16,6 +16,7 @@ import { useState } from "react";
 import CenterGrid from "../components/CenterGrid";
 import { postAuthResetPassword } from "../api";
 import usePageStoreShallow from "../stores/pageState.ts";
+import { useTranslation } from "react-i18next";
 
 type ResetPasswordErrors = Partial<
   Record<"email" | "token" | "password" | "confirmPassword" | "form", string>
@@ -24,6 +25,7 @@ type ResetPasswordErrors = Partial<
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const ResetPassword = () => {
+  const { t } = useTranslation();
   const [enablePasswordReset] = usePageStoreShallow((state) => [
     state.enablePasswordReset,
   ]);
@@ -52,21 +54,21 @@ export const ResetPassword = () => {
     const token = formData.token.trim();
 
     if (!email) {
-      nextErrors.email = "Email is required";
+      nextErrors.email = t("common.validation.emailRequired");
     } else if (!EMAIL_REGEX.test(email)) {
-      nextErrors.email = "Enter a valid email address";
+      nextErrors.email = t("common.validation.emailInvalid");
     }
 
     if (!token) {
-      nextErrors.token = "Reset token is required";
+      nextErrors.token = t("common.validation.tokenRequired");
     }
 
     if (formData.password.length < 8) {
-      nextErrors.password = "Password must be at least 8 characters";
+      nextErrors.password = t("common.validation.passwordMin");
     }
 
     if (formData.confirmPassword !== formData.password) {
-      nextErrors.confirmPassword = "Passwords do not match";
+      nextErrors.confirmPassword = t("common.validation.passwordMismatch");
     }
 
     setErrors(nextErrors);
@@ -91,12 +93,14 @@ export const ResetPassword = () => {
         const errorMessage =
           typeof error === "string"
             ? error
-            : error.detail || error.title || "Unable to reset password";
+            : error.detail ||
+              error.title ||
+              t("auth.resetPassword.failureFallback");
         setErrors({ form: errorMessage });
         return;
       }
 
-      setSuccess(data?.message ?? "Your password has been reset successfully.");
+      setSuccess(data?.message ?? t("auth.resetPassword.successFallback"));
     } finally {
       setLoading(false);
     }
@@ -113,7 +117,7 @@ export const ResetPassword = () => {
           elevation={3}
         >
           {!enablePasswordReset ? (
-            <Alert severity="info">Password reset is currently disabled.</Alert>
+            <Alert severity="info">{t("auth.resetPassword.disabled")}</Alert>
           ) : success ? (
             <Stack spacing={2}>
               <Typography
@@ -121,11 +125,11 @@ export const ResetPassword = () => {
                 component="h1"
                 sx={{ textAlign: "center" }}
               >
-                Password Reset
+                {t("auth.resetPassword.successTitle")}
               </Typography>
               <Alert severity="success">{success}</Alert>
               <Button variant="contained" color="primary" href="/login">
-                Back to Login
+                {t("auth.resetPassword.backToLogin")}
               </Button>
             </Stack>
           ) : (
@@ -140,13 +144,15 @@ export const ResetPassword = () => {
                 component="h1"
                 sx={{ textAlign: "center" }}
               >
-                Reset Password
+                {t("auth.resetPassword.title")}
               </Typography>
 
               {errors.form && <Alert severity="error">{errors.form}</Alert>}
 
               <FormControl error={Boolean(errors.email)} fullWidth>
-                <InputLabel htmlFor="reset-email">Email</InputLabel>
+                <InputLabel htmlFor="reset-email">
+                  {t("auth.resetPassword.emailLabel")}
+                </InputLabel>
                 <Input
                   id="reset-email"
                   type="email"
@@ -156,12 +162,14 @@ export const ResetPassword = () => {
                   aria-describedby="reset-email-helper-text"
                 />
                 <FormHelperText id="reset-email-helper-text">
-                  {errors.email ?? "Enter your email address"}
+                  {errors.email ?? t("auth.resetPassword.emailHelper")}
                 </FormHelperText>
               </FormControl>
 
               <FormControl error={Boolean(errors.token)} fullWidth>
-                <InputLabel htmlFor="reset-token">Reset Token</InputLabel>
+                <InputLabel htmlFor="reset-token">
+                  {t("auth.resetPassword.tokenLabel")}
+                </InputLabel>
                 <Input
                   id="reset-token"
                   type="text"
@@ -171,12 +179,14 @@ export const ResetPassword = () => {
                   aria-describedby="reset-token-helper-text"
                 />
                 <FormHelperText id="reset-token-helper-text">
-                  {errors.token ?? "Enter the reset token from your email"}
+                  {errors.token ?? t("auth.resetPassword.tokenHelper")}
                 </FormHelperText>
               </FormControl>
 
               <FormControl error={Boolean(errors.password)} fullWidth>
-                <InputLabel htmlFor="reset-password">New Password</InputLabel>
+                <InputLabel htmlFor="reset-password">
+                  {t("auth.resetPassword.newPasswordLabel")}
+                </InputLabel>
                 <Input
                   id="reset-password"
                   type="password"
@@ -186,13 +196,13 @@ export const ResetPassword = () => {
                   aria-describedby="reset-password-helper-text"
                 />
                 <FormHelperText id="reset-password-helper-text">
-                  {errors.password ?? "Must be at least 8 characters"}
+                  {errors.password ?? t("auth.resetPassword.newPasswordHelper")}
                 </FormHelperText>
               </FormControl>
 
               <FormControl error={Boolean(errors.confirmPassword)} fullWidth>
                 <InputLabel htmlFor="reset-confirm-password">
-                  Confirm New Password
+                  {t("auth.resetPassword.confirmPasswordLabel")}
                 </InputLabel>
                 <Input
                   id="reset-confirm-password"
@@ -203,7 +213,8 @@ export const ResetPassword = () => {
                   aria-describedby="reset-confirm-password-helper-text"
                 />
                 <FormHelperText id="reset-confirm-password-helper-text">
-                  {errors.confirmPassword ?? "Re-enter your new password"}
+                  {errors.confirmPassword ??
+                    t("auth.resetPassword.confirmPasswordHelper")}
                 </FormHelperText>
               </FormControl>
 
@@ -215,7 +226,9 @@ export const ResetPassword = () => {
                 color="primary"
                 disabled={loading}
               >
-                {loading ? "Resetting password..." : "Reset Password"}
+                {loading
+                  ? t("auth.resetPassword.submitting")
+                  : t("auth.resetPassword.submit")}
               </Button>
             </Stack>
           )}

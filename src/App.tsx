@@ -4,6 +4,7 @@ import {
   CssBaseline,
   ThemeProvider,
 } from "@mui/material";
+import { deDE, enUS, plPL } from "@mui/material/locale";
 import Navbar from "./components/Navbar.tsx";
 import { darkTheme, lightTheme } from "./themes.ts";
 import { Navigate, Route, Routes } from "react-router";
@@ -15,7 +16,7 @@ import Dashboard from "./pages/Dashboard.tsx";
 import Settings from "./pages/Settings.tsx";
 import { LoadingScreen } from "./components/LoadingScreen.tsx";
 import { showLoadingScreenWhen } from "./helpers/loadingScreenHelper.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ResetPassword from "./pages/ResetPassword.tsx";
 import SpaceMailbox from "./pages/dashboard/SpaceMailbox.tsx";
 import SpaceData from "./pages/dashboard/SpaceData.tsx";
@@ -27,16 +28,33 @@ import Hangfire from "./pages/dashboard/Hangfire.tsx";
 import AppConfiguration from "./pages/dashboard/AppConfiguration.tsx";
 import AllSpaces from "./pages/dashboard/AllSpaces.tsx";
 import SpaceCvTracker from "./pages/dashboard/SpaceCvTracker.tsx";
+import { useTranslation } from "react-i18next";
+import { normalizeLanguage, type SupportedLanguage } from "./i18n/language.ts";
 
-const theme = createTheme({
-  colorSchemes: {
-    light: lightTheme,
-    dark: darkTheme,
-  },
-});
+const MUI_LOCALES: Record<SupportedLanguage, typeof enUS> = {
+  en: enUS,
+  de: deDE,
+  pl: plPL,
+};
 
 function App() {
   const [initLoad, setInitLoad] = useState<boolean>(false);
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
+
+  const theme = useMemo(
+    () =>
+      createTheme(
+        {
+          colorSchemes: {
+            light: lightTheme,
+            dark: darkTheme,
+          },
+        },
+        MUI_LOCALES[language],
+      ),
+    [language],
+  );
 
   const [fetchLoginData, isLoggedIn, isOp] = useUserStoreShallow((state) => [
     state.fetchLoginData,
@@ -93,19 +111,20 @@ function App() {
               {isLoggedIn && (
                 <>
                   <Route path="/dashboard" element={<Dashboard />}>
-                    <Route index element={<Navigate to="my-spaces" replace />} />
+                    <Route
+                      index
+                      element={<Navigate to="my-spaces" replace />}
+                    />
 
                     <Route
                       path="space/:spaceId/cv-tracker"
                       element={<SpaceCvTracker />}
-                    /><Route
+                    />
+                    <Route
                       path="space/:spaceId/mailbox"
                       element={<SpaceMailbox />}
                     />
-                    <Route
-                      path="space/:spaceId/data"
-                      element={<SpaceData />}
-                    />
+                    <Route path="space/:spaceId/data" element={<SpaceData />} />
                     <Route
                       path="space/:spaceId/access"
                       element={<SpaceAccess />}

@@ -31,6 +31,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
 import UndoIcon from "@mui/icons-material/Undo";
 import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   postSpacesBySpaceIdAiChatEditProfile,
   type AiChatEditProfileResponse,
@@ -69,12 +70,12 @@ interface ProfileAiChatDrawerProps {
   savingDraft: boolean;
 }
 
-const QUICK_PROMPTS = [
-  "Tighten my summary and make my work bullets more impact-driven",
-  "Review my profile and tell me what's missing or weak",
-  "Deduplicate and clean up my skills list",
-  "Draft strong AI CV style guidance based on my background",
-];
+const QUICK_PROMPT_KEYS = [
+  "profile.aiChat.quickPrompts.tightenSummary",
+  "profile.aiChat.quickPrompts.reviewProfile",
+  "profile.aiChat.quickPrompts.dedupeSkills",
+  "profile.aiChat.quickPrompts.draftStyleGuidance",
+] as const;
 
 export const ProfileAiChatDrawer = ({
   open,
@@ -85,6 +86,7 @@ export const ProfileAiChatDrawer = ({
   onSaveDraft,
   savingDraft,
 }: ProfileAiChatDrawerProps) => {
+  const { t } = useTranslation();
   const [modelSlot, setModelSlot] = useState<AiSlot>("Heavy");
   const [expanded, setExpanded] = useState<boolean>(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -156,7 +158,7 @@ export const ProfileAiChatDrawer = ({
       if (apiError || !data) {
         setError(
           (apiError as ProblemDetails)?.detail ??
-            `Failed to get a response from the ${modelSlot} model.`,
+            t("profile.aiChat.requestFailed", { model: modelSlot }),
         );
         return;
       }
@@ -197,7 +199,7 @@ export const ProfileAiChatDrawer = ({
       const assistantMsg: ChatMessage = {
         id: makeMsgId("a"),
         role: "assistant",
-        content: res.reply ?? "Done.",
+        content: res.reply ?? t("profile.aiChat.defaultReply"),
         modelSlot,
         modelUsed: res.modelUsed ?? modelSlot,
         didModifyData: Boolean(res.didModifyData),
@@ -219,7 +221,7 @@ export const ProfileAiChatDrawer = ({
       {
         id: makeMsgId("sys"),
         role: "assistant",
-        content: "Reverted the last AI edit.",
+        content: t("profile.aiChat.reverted"),
         didModifyData: false,
       },
     ]);
@@ -279,16 +281,16 @@ export const ProfileAiChatDrawer = ({
                   variant="subtitle1"
                   sx={{ fontWeight: 700, lineHeight: 1.25 }}
                 >
-                  AI Profile Editor
+                  {t("profile.aiChat.title")}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Chat to review or edit this space&apos;s live data
+                  {t("profile.aiChat.subtitle")}
                 </Typography>
               </Box>
             </Stack>
             <Stack direction="row" spacing={0.5}>
               {messages.length > 0 && (
-                <Tooltip title="Clear Chat">
+                <Tooltip title={t("profile.aiChat.clearChat")}>
                   <IconButton
                     size="small"
                     disabled={sending}
@@ -301,7 +303,13 @@ export const ProfileAiChatDrawer = ({
                   </IconButton>
                 </Tooltip>
               )}
-              <Tooltip title={expanded ? "Compact Width" : "Expand Width"}>
+              <Tooltip
+                title={
+                  expanded
+                    ? t("profile.aiChat.compactWidth")
+                    : t("profile.aiChat.expandWidth")
+                }
+              >
                 <IconButton
                   size="small"
                   onClick={() => setExpanded((prev) => !prev)}
@@ -314,7 +322,7 @@ export const ProfileAiChatDrawer = ({
                   )}
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Close">
+              <Tooltip title={t("common.actions.close")}>
                 <IconButton size="small" onClick={onClose}>
                   <CloseIcon fontSize="small" />
                 </IconButton>
@@ -345,14 +353,14 @@ export const ProfileAiChatDrawer = ({
                 sx={{ textTransform: "none", px: 1.5 }}
               >
                 <PsychologyIcon fontSize="small" sx={{ mr: 0.75 }} />
-                Heavy Model
+                {t("profile.aiChat.heavyModel")}
               </ToggleButton>
               <ToggleButton
                 value="Workhorse"
                 sx={{ textTransform: "none", px: 1.5 }}
               >
                 <BoltIcon fontSize="small" sx={{ mr: 0.75 }} />
-                Workhorse
+                {t("profile.aiChat.workhorse")}
               </ToggleButton>
             </ToggleButtonGroup>
 
@@ -366,7 +374,7 @@ export const ProfileAiChatDrawer = ({
                   disabled={sending}
                   sx={{ textTransform: "none" }}
                 >
-                  Undo Last Edit
+                  {t("profile.aiChat.undoLastEdit")}
                 </Button>
               )}
               {hasUnsavedAiEdits && (
@@ -384,7 +392,7 @@ export const ProfileAiChatDrawer = ({
                   onClick={() => void handleSave()}
                   sx={{ textTransform: "none" }}
                 >
-                  Save Profile
+                  {t("profile.aiChat.saveProfile")}
                 </Button>
               )}
             </Stack>
@@ -422,16 +430,18 @@ export const ProfileAiChatDrawer = ({
                   color: "text.secondary",
                 }}
               >
-                Tell the{" "}
-                <Box
-                  component="strong"
-                  sx={{ color: "text.primary", fontWeight: 600 }}
-                >
-                  {modelSlot}
-                </Box>{" "}
-                model what to add, change, or rewrite in your profile. Any edits
-                apply straight to the form so you can inspect, Undo, or Save
-                anytime.
+                <Trans
+                  i18nKey="profile.aiChat.intro"
+                  values={{ model: modelSlot }}
+                  components={{
+                    strong: (
+                      <Box
+                        component="strong"
+                        sx={{ color: "text.primary", fontWeight: 600 }}
+                      />
+                    ),
+                  }}
+                />
               </Typography>
             </Paper>
 
@@ -440,14 +450,14 @@ export const ProfileAiChatDrawer = ({
                 variant="overline"
                 sx={{ color: "text.secondary", letterSpacing: 0.8, px: 0.5 }}
               >
-                Suggested Prompts
+                {t("profile.aiChat.suggestedPrompts")}
               </Typography>
-              {QUICK_PROMPTS.map((prompt) => (
+              {QUICK_PROMPT_KEYS.map((promptKey) => (
                 <Button
-                  key={prompt}
+                  key={promptKey}
                   variant="outlined"
                   disabled={sending}
-                  onClick={() => void sendMessage(prompt)}
+                  onClick={() => void sendMessage(t(promptKey))}
                   sx={(theme) => ({
                     justifyContent: "flex-start",
                     textAlign: "left",
@@ -467,7 +477,7 @@ export const ProfileAiChatDrawer = ({
                     },
                   })}
                 >
-                  {prompt}
+                  {t(promptKey)}
                 </Button>
               ))}
             </Stack>
@@ -550,7 +560,9 @@ export const ProfileAiChatDrawer = ({
                             color: "text.primary",
                           }}
                         >
-                          {isUser ? "You" : msg.modelSlot ?? "Assistant"}
+                          {isUser
+                            ? t("profile.aiChat.you")
+                            : (msg.modelSlot ?? t("profile.aiChat.assistant"))}
                         </Typography>
 
                         {!isUser && msg.modelUsed && (
@@ -572,7 +584,7 @@ export const ProfileAiChatDrawer = ({
                             size="small"
                             color="success"
                             icon={<CheckCircleIcon sx={{ fontSize: 14 }} />}
-                            label="Profile Updated"
+                            label={t("profile.aiChat.profileUpdated")}
                             sx={{ height: 22, fontSize: "0.73rem" }}
                           />
                         )}
@@ -580,7 +592,11 @@ export const ProfileAiChatDrawer = ({
 
                       {!isUser && (
                         <Tooltip
-                          title={copiedId === msg.id ? "Copied!" : "Copy reply"}
+                          title={
+                            copiedId === msg.id
+                              ? t("common.actions.copied")
+                              : t("profile.aiChat.copyReply")
+                          }
                         >
                           <IconButton
                             size="small"
@@ -642,7 +658,7 @@ export const ProfileAiChatDrawer = ({
                               letterSpacing: 0.5,
                             }}
                           >
-                            Changes Applied to Form
+                            {t("profile.aiChat.changesApplied")}
                           </Typography>
                         </Stack>
                         <Box
@@ -692,7 +708,7 @@ export const ProfileAiChatDrawer = ({
                   variant="body2"
                   sx={{ fontSize: "0.9rem", color: "text.secondary" }}
                 >
-                  {modelSlot} model is analyzing your profile...
+                  {t("profile.aiChat.analyzing", { model: modelSlot })}
                 </Typography>
               </Stack>
             </Paper>
@@ -721,7 +737,9 @@ export const ProfileAiChatDrawer = ({
               multiline
               minRows={1}
               maxRows={6}
-              placeholder={`Ask ${modelSlot} model to review or edit your profile...`}
+              placeholder={t("profile.aiChat.inputPlaceholder", {
+                model: modelSlot,
+              })}
               value={input}
               disabled={sending}
               onChange={(e) => setInput(e.target.value)}
@@ -756,7 +774,7 @@ export const ProfileAiChatDrawer = ({
             color="text.secondary"
             sx={{ fontSize: "0.74rem" }}
           >
-            Enter to send · Shift+Enter for a new line
+            {t("profile.aiChat.composerHint")}
           </Typography>
         </Stack>
       </Box>

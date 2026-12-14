@@ -35,7 +35,8 @@ import PreviewIcon from "@mui/icons-material/Preview";
 import PrintIcon from "@mui/icons-material/Print";
 import PsychologyIcon from "@mui/icons-material/Psychology";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   deleteSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId,
   getSpacesBySpaceIdCvTrackerByApplicationIdCvs,
@@ -58,15 +59,15 @@ const IN_PROGRESS_STATUSES: ReadonlySet<GeneratedCvStatus> = new Set([
   "RenderingPdf",
 ]);
 
-const STATUS_LABELS: Record<GeneratedCvStatus, string> = {
-  Pending: "Queued in Hangfire",
-  FetchingJob: "Fetching Job URL",
-  Planning: "Heavy Model Planning",
-  Generating: "Workhorse Building CV",
-  RenderingPdf: "Rendering A4 PDF",
-  Completed: "Completed",
-  Failed: "Failed",
-};
+const STATUS_LABEL_KEYS = {
+  Pending: "cv.generated.status.pending",
+  FetchingJob: "cv.generated.status.fetchingJob",
+  Planning: "cv.generated.status.planning",
+  Generating: "cv.generated.status.generating",
+  RenderingPdf: "cv.generated.status.renderingPdf",
+  Completed: "cv.generated.status.completed",
+  Failed: "cv.generated.status.failed",
+} as const;
 
 const STATUS_COLORS: Record<
   GeneratedCvStatus,
@@ -94,7 +95,16 @@ export const GeneratedCvPanel = ({
   employerName,
   onGenerationCompleted,
 }: GeneratedCvPanelProps) => {
+  const { t, i18n } = useTranslation();
   const [currentSpace] = useSpaceStoreShallow((state) => [state.currentSpace]);
+  const dateTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    [i18n.language],
+  );
   const spaceHasPhoto = Boolean(
     currentSpace?.id === spaceId && currentSpace.hasPhoto,
   );
@@ -142,7 +152,7 @@ export const GeneratedCvPanel = ({
           severity: "error",
           message:
             (error as ProblemDetails)?.detail ??
-            "Failed to load generated CVs.",
+            i18n.t("cv.generated.loadFailed"),
         });
       } else {
         setCvs(data);
@@ -155,7 +165,7 @@ export const GeneratedCvPanel = ({
     return () => {
       cancelled = true;
     };
-  }, [spaceId, applicationId]);
+  }, [spaceId, applicationId, i18n]);
 
   // Poll every 2.5s while any CV generation job is running
   useEffect(() => {
@@ -213,7 +223,7 @@ export const GeneratedCvPanel = ({
           severity: "error",
           message:
             (error as ProblemDetails)?.detail ??
-            "Failed to enqueue CV generation job.",
+            t("cv.generated.enqueueFailed"),
         });
         return;
       }
@@ -225,10 +235,12 @@ export const GeneratedCvPanel = ({
         severity: "info",
         message:
           generationMode === "HeavyOnly"
-            ? `Queued CV v${data.version} in Hangfire (Heavy only — direct generation).`
+            ? t("cv.generated.queued.heavy", { version: data.version })
             : generationMode === "WorkhorseOnly"
-              ? `Queued CV v${data.version} in Hangfire (Workhorse only — fast direct generation).`
-              : `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
+              ? t("cv.generated.queued.workhorse", { version: data.version })
+              : t("cv.generated.queued.twoTier", {
+                  version: data.version,
+                }),
       });
     } finally {
       setEnqueuing(false);
@@ -250,7 +262,8 @@ export const GeneratedCvPanel = ({
       setFeedback({
         severity: "error",
         message:
-          (error as ProblemDetails)?.detail ?? "Failed to load CV preview.",
+          (error as ProblemDetails)?.detail ??
+          t("cv.generated.previewLoadFailed"),
       });
       setPreviewOpen(false);
     } else {
@@ -279,7 +292,7 @@ export const GeneratedCvPanel = ({
     } catch {
       setFeedback({
         severity: "error",
-        message: "Failed to download PDF for this CV version.",
+        message: t("cv.generated.downloadFailed"),
       });
     } finally {
       setDownloadingId(null);
@@ -299,7 +312,7 @@ export const GeneratedCvPanel = ({
           severity: "error",
           message:
             (error as ProblemDetails)?.detail ??
-            "Failed to delete CV version.",
+            t("cv.generated.deleteFailed"),
         });
         return;
       }
@@ -336,10 +349,10 @@ export const GeneratedCvPanel = ({
             <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
               <AutoAwesomeIcon color="secondary" fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                Personalized CV ({cvs.length})
+                {t("cv.generated.title", { count: cvs.length })}
               </Typography>
             </Stack>
-            <Tooltip title="Refresh CV versions">
+            <Tooltip title={t("cv.generated.refresh")}>
               <span>
                 <IconButton
                   size="small"
@@ -364,18 +377,18 @@ export const GeneratedCvPanel = ({
           >
             <ToggleButton value="TwoTier" sx={{ textTransform: "none", px: 1 }}>
               <AutoAwesomeIcon fontSize="small" sx={{ mr: 0.5 }} />
-              Heavy → Workhorse
+              {t("cv.generated.mode.twoTier")}
             </ToggleButton>
             <ToggleButton value="HeavyOnly" sx={{ textTransform: "none", px: 1 }}>
               <PsychologyIcon fontSize="small" sx={{ mr: 0.5 }} />
-              Heavy Only
+              {t("cv.generated.mode.heavyOnly")}
             </ToggleButton>
             <ToggleButton
               value="WorkhorseOnly"
               sx={{ textTransform: "none", px: 1 }}
             >
               <BoltIcon fontSize="small" sx={{ mr: 0.5 }} />
-              Workhorse Only
+              {t("cv.generated.mode.workhorseOnly")}
             </ToggleButton>
           </ToggleButtonGroup>
 
@@ -391,7 +404,7 @@ export const GeneratedCvPanel = ({
               }
               label={
                 <Typography variant="body2">
-                  Include candidate CV photo
+                  {t("cv.generated.includePhoto")}
                 </Typography>
               }
             />
@@ -402,8 +415,8 @@ export const GeneratedCvPanel = ({
             fullWidth
             multiline
             minRows={2}
-            label="Extra Instructions for Generation (optional)"
-            placeholder="e.g. Keep strictly 1 page, highlight distributed .NET systems, subtle navy accents..."
+            label={t("cv.generated.instructions")}
+            placeholder={t("cv.generated.instructionsPlaceholder")}
             value={customInstructions}
             onChange={(e) => setCustomInstructions(e.target.value)}
           />
@@ -427,15 +440,15 @@ export const GeneratedCvPanel = ({
           >
             {cvs.length > 0
               ? generationMode === "HeavyOnly"
-                ? "Regenerate CV (Heavy Only)"
+                ? t("cv.generated.regenerate.heavy")
                 : generationMode === "WorkhorseOnly"
-                  ? "Regenerate CV (Workhorse Only)"
-                  : "Regenerate Personalized CV"
+                  ? t("cv.generated.regenerate.workhorse")
+                  : t("cv.generated.regenerate.personalized")
               : generationMode === "HeavyOnly"
-                ? "Generate CV (Heavy Only)"
+                ? t("cv.generated.generate.heavy")
                 : generationMode === "WorkhorseOnly"
-                  ? "Generate CV (Workhorse Only)"
-                  : "Generate Personalized CV"}
+                  ? t("cv.generated.generate.workhorse")
+                  : t("cv.generated.generate.personalized")}
           </Button>
 
           {feedback && (
@@ -455,7 +468,7 @@ export const GeneratedCvPanel = ({
             >
               <CircularProgress size={18} />
               <Typography variant="caption" color="text.secondary">
-                Loading CV versions...
+                {t("cv.generated.loading")}
               </Typography>
             </Stack>
           )}
@@ -463,10 +476,10 @@ export const GeneratedCvPanel = ({
           {!loading && cvs.length === 0 && (
             <Typography variant="caption" color="text.secondary">
               {generationMode === "HeavyOnly"
-                ? "No tailored CVs generated yet. Heavy Only generates styled HTML + PDF directly with your Heavy model via Hangfire."
+                ? t("cv.generated.empty.heavy")
                 : generationMode === "WorkhorseOnly"
-                  ? "No tailored CVs generated yet. Workhorse Only skips the Heavy model and generates tailored HTML + PDF directly via Hangfire."
-                  : "No tailored CVs generated yet. Click above to run the Heavy → Workhorse AI pipeline via Hangfire."}
+                  ? t("cv.generated.empty.workhorse")
+                  : t("cv.generated.empty.twoTier")}
             </Typography>
           )}
 
@@ -496,7 +509,7 @@ export const GeneratedCvPanel = ({
                           </Typography>
                           <Chip
                             size="small"
-                            label={STATUS_LABELS[status]}
+                            label={t(STATUS_LABEL_KEYS[status])}
                             color={STATUS_COLORS[status]}
                           />
                           {cv.heavyModelUsed && !cv.workhorseModelUsed && (
@@ -504,21 +517,21 @@ export const GeneratedCvPanel = ({
                               size="small"
                               variant="outlined"
                               color="secondary"
-                              label="Heavy Only"
+                              label={t("cv.generated.mode.heavyOnly")}
                             />
                           )}
                           {!cv.heavyModelUsed && cv.workhorseModelUsed && (
                             <Chip
                               size="small"
                               variant="outlined"
-                              label="Workhorse Only"
+                              label={t("cv.generated.mode.workhorseOnly")}
                             />
                           )}
                         </Stack>
 
                         <Stack direction="row" spacing={0.25}>
                           {cv.hasHtml && cv.id && (
-                            <Tooltip title="Preview CV & Blueprint">
+                            <Tooltip title={t("cv.generated.tooltips.preview")}>
                               <IconButton
                                 size="small"
                                 color="primary"
@@ -529,7 +542,7 @@ export const GeneratedCvPanel = ({
                             </Tooltip>
                           )}
                           {cv.hasPdf && cv.id && (
-                            <Tooltip title="Download PDF">
+                            <Tooltip title={t("cv.generated.tooltips.download")}>
                               <span>
                                 <IconButton
                                   size="small"
@@ -545,7 +558,7 @@ export const GeneratedCvPanel = ({
                             </Tooltip>
                           )}
                           {cv.id && (
-                            <Tooltip title="Delete Version">
+                            <Tooltip title={t("cv.generated.tooltips.delete")}>
                               <span>
                                 <IconButton
                                   size="small"
@@ -567,7 +580,7 @@ export const GeneratedCvPanel = ({
 
                       <Typography variant="caption" color="text.secondary">
                         {cv.createdAt
-                          ? new Date(cv.createdAt).toLocaleString()
+                          ? dateTimeFormatter.format(new Date(cv.createdAt))
                           : ""}
                         {cv.heavyModelUsed ? ` · Heavy: ${cv.heavyModelUsed}` : ""}
                         {cv.workhorseModelUsed
@@ -618,8 +631,14 @@ export const GeneratedCvPanel = ({
             sx={{ justifyContent: "space-between", alignItems: "center" }}
           >
             <Typography variant="h6">
-              {employerName} — Tailored CV{" "}
-              {previewDetail?.version ? `v${previewDetail.version}` : ""}
+              {previewDetail?.version
+                ? t("cv.generated.preview.titleWithVersion", {
+                    employer: employerName,
+                    version: previewDetail.version,
+                  })
+                : t("cv.generated.preview.title", {
+                    employer: employerName,
+                  })}
             </Typography>
             <IconButton onClick={() => setPreviewOpen(false)}>
               <CloseIcon />
@@ -637,12 +656,12 @@ export const GeneratedCvPanel = ({
           <Tab
             icon={<PreviewIcon fontSize="small" />}
             iconPosition="start"
-            label="Rendered CV Preview"
+            label={t("cv.generated.preview.renderedTab")}
           />
           <Tab
             icon={<CodeIcon fontSize="small" />}
             iconPosition="start"
-            label="Heavy Model Blueprint (JSON)"
+            label={t("cv.generated.preview.blueprintTab")}
           />
         </Tabs>
 
@@ -659,7 +678,7 @@ export const GeneratedCvPanel = ({
             >
               <CircularProgress size={24} />
               <Typography color="text.secondary">
-                Loading CV preview...
+                {t("cv.generated.preview.loading")}
               </Typography>
             </Stack>
           )}
@@ -668,7 +687,7 @@ export const GeneratedCvPanel = ({
             <Box sx={{ width: "100%", height: "100%", bgcolor: "#e2e8f0", p: 2 }}>
               <iframe
                 ref={iframeRef}
-                title="Tailored CV Preview"
+                title={t("cv.generated.preview.iframeTitle")}
                 sandbox="allow-same-origin allow-modals"
                 srcDoc={previewDetail.renderedHtml ?? ""}
                 style={{
@@ -696,20 +715,22 @@ export const GeneratedCvPanel = ({
               }}
             >
               {previewDetail.heavyBlueprintJson ||
-                "No separate Heavy blueprint recorded (generated in direct single-model mode)."}
+                t("cv.generated.preview.noBlueprint")}
             </Box>
           )}
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={() => setPreviewOpen(false)}>Close</Button>
+          <Button onClick={() => setPreviewOpen(false)}>
+            {t("common.actions.close")}
+          </Button>
           {previewDetail?.renderedHtml && (
             <Button
               variant="outlined"
               startIcon={<PrintIcon />}
               onClick={handlePrintIframe}
             >
-              Print / Save PDF
+              {t("cv.generated.preview.print")}
             </Button>
           )}
           {previewDetail?.hasPdf && previewDetail.id && (
@@ -721,7 +742,7 @@ export const GeneratedCvPanel = ({
                 void handleDownloadPdf(previewDetail.id!, previewDetail.version)
               }
             >
-              Download PDF
+              {t("cv.generated.tooltips.download")}
             </Button>
           )}
         </DialogActions>

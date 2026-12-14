@@ -10,9 +10,11 @@ import {
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { postAdminHangfireCreateSession } from "../../api";
 
 export const Hangfire = () => {
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [dashboardUrl, setDashboardUrl] = useState<string | null>(null);
@@ -27,9 +29,7 @@ export const Hangfire = () => {
     });
 
     if (apiError || !data?.dashboardUrl) {
-      setError(
-        "Failed to establish an operator session for Hangfire. Please verify your Op privileges and retry.",
-      );
+      setError(t("hangfire.error.sessionFailed"));
       setLoading(false);
       return;
     }
@@ -49,9 +49,7 @@ export const Hangfire = () => {
       if (cancelled) return;
 
       if (apiError || !data?.dashboardUrl) {
-        setError(
-          "Failed to establish an operator session for Hangfire. Please verify your Op privileges and retry.",
-        );
+        setError(i18n.t("hangfire.error.sessionFailed"));
         setLoading(false);
         return;
       }
@@ -63,7 +61,7 @@ export const Hangfire = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [i18n]);
 
   return (
     <Box
@@ -92,13 +90,16 @@ export const Hangfire = () => {
                 size="small"
                 color="success"
                 variant="outlined"
-                label={`Session active until ${new Date(expiresAt).toLocaleTimeString()}`}
+                label={t("hangfire.sessionActiveUntil", {
+                  time: new Intl.DateTimeFormat(i18n.language, {
+                    timeStyle: "medium",
+                  }).format(new Date(expiresAt)),
+                })}
               />
             )}
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Live background job queues, recurring IMAP sync, and AI CV
-            generation workers.
+            {t("hangfire.subtitle")}
           </Typography>
         </Box>
 
@@ -110,7 +111,7 @@ export const Hangfire = () => {
             disabled={loading}
             onClick={() => void initSession()}
           >
-            Refresh
+            {t("common.actions.refresh")}
           </Button>
           {dashboardUrl && (
             <Button
@@ -121,7 +122,7 @@ export const Hangfire = () => {
                 window.open(dashboardUrl, "_blank", "noopener,noreferrer")
               }
             >
-              Open in New Tab
+              {t("hangfire.openInNewTab")}
             </Button>
           )}
         </Stack>
@@ -136,7 +137,7 @@ export const Hangfire = () => {
               size="small"
               onClick={() => void initSession()}
             >
-              Retry
+              {t("common.actions.retry")}
             </Button>
           }
         >
@@ -156,7 +157,7 @@ export const Hangfire = () => {
         >
           <CircularProgress size={24} />
           <Typography color="text.secondary">
-            Initializing operator Hangfire session...
+            {t("hangfire.initializing")}
           </Typography>
         </Box>
       )}
@@ -176,7 +177,7 @@ export const Hangfire = () => {
           <iframe
             key={iframeKey}
             src={dashboardUrl}
-            title="Hangfire Dashboard"
+            title={t("hangfire.dashboardTitle")}
             style={{
               width: "100%",
               height: "100%",

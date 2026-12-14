@@ -13,11 +13,13 @@ import {
 import AddCircleIcon from "@mui/icons-material/AddCircle";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import { postSpacesCreate, type ProblemDetails } from "../../api";
 import useSpaceStoreShallow from "../../stores/spaceState.ts";
 
 export const CreateSpace = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [setCurrentSpace] = useSpaceStoreShallow((state) => [
     state.setCurrentSpace,
   ]);
@@ -36,11 +38,11 @@ export const CreateSpace = () => {
     setError(null);
 
     if (name.trim().length < 2) {
-      setError("Space name must be at least 2 characters.");
+      setError(t("spaces.create.validation.nameMin"));
       return;
     }
     if (fullName.trim().length < 2) {
-      setError("Person's full name must be at least 2 characters.");
+      setError(t("spaces.create.validation.fullNameMin"));
       return;
     }
 
@@ -59,7 +61,7 @@ export const CreateSpace = () => {
 
       if (apiError || !data?.id) {
         setError(
-          (apiError as ProblemDetails)?.detail ?? "Failed to create space.",
+          (apiError as ProblemDetails)?.detail ?? t("spaces.create.error"),
         );
         return;
       }
@@ -75,11 +77,10 @@ export const CreateSpace = () => {
     <Stack spacing={2.5} sx={{ maxWidth: 720 }}>
       <Box>
         <Typography variant="h4" component="h1">
-          Create New Space
+          {t("dashboard.createNewSpace")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          A Space represents a person / candidate profile with its own CV data,
-          application tracker, mailbox forwarding alias, and moderators.
+          {t("spaces.create.subtitle")}
         </Typography>
       </Box>
 
@@ -89,70 +90,72 @@ export const CreateSpace = () => {
             {error && <Alert severity="error">{error}</Alert>}
 
             <TextField
-              label="Space Name"
+              label={t("spaces.create.fields.name.label")}
               required
               fullWidth
               size="small"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Alex — Backend Engineer"
-              helperText="Short label shown in the sidebar and spaces list."
+              placeholder={t("spaces.create.fields.name.placeholder")}
+              helperText={t("spaces.create.fields.name.helper")}
             />
 
             <TextField
-              label="Person's Full Name"
+              label={t("spaces.create.fields.fullName.label")}
               required
               fullWidth
               size="small"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Alex Kowalski"
-              helperText="The name that will appear on generated CVs."
+              placeholder={t("spaces.create.fields.fullName.placeholder")}
+              helperText={t("spaces.create.fields.fullName.helper")}
             />
 
             <TextField
-              label="Headline / Target Role (optional)"
+              label={t("spaces.create.fields.headline.label")}
               fullWidth
               size="small"
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
-              placeholder="e.g. Senior .NET & React Full-Stack Developer"
+              placeholder={t("spaces.create.fields.headline.placeholder")}
             />
 
             <TextField
-              label="Contact / Forwarding Email (optional)"
+              label={t("spaces.create.fields.contactEmail.label")}
               type="email"
               fullWidth
               size="small"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
               placeholder="alex.jobs@gmail.com"
-              helperText="Displayed on CVs and used for matching forwarded employer emails (separate from your login email)."
+              helperText={t("spaces.create.fields.contactEmail.helper")}
             />
 
             <TextField
-              label="Description (optional)"
+              label={t("spaces.create.fields.description.label")}
               fullWidth
               size="small"
               multiline
               minRows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional notes about this profile or target market."
+              placeholder={t("spaces.create.fields.description.placeholder")}
             />
 
             <Divider />
 
             <TextField
-              label="Initial AI CV Style Guidance (optional)"
+              label={t("spaces.create.fields.aiStyleGuidance.label")}
               fullWidth
               size="small"
               multiline
               minRows={3}
               value={aiStyleGuidance}
               onChange={(e) => setAiStyleGuidance(e.target.value)}
-              placeholder="e.g. Clean single-page modern layout, slate blue accents, concise metric-driven bullets."
-              helperText="You can expand full work history, skills, education, and styling on the next screen."
+              placeholder={t(
+                "spaces.create.fields.aiStyleGuidance.placeholder",
+              )}
+              helperText={t("spaces.create.fields.aiStyleGuidance.helper")}
             />
 
             <Stack
@@ -165,7 +168,7 @@ export const CreateSpace = () => {
                 onClick={() => navigate("/dashboard/my-spaces")}
                 disabled={submitting}
               >
-                Cancel
+                {t("common.actions.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -179,7 +182,7 @@ export const CreateSpace = () => {
                   )
                 }
               >
-                Create Space & Fill Profile
+                {t("spaces.create.submit")}
               </Button>
             </Stack>
           </Stack>

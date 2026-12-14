@@ -13,14 +13,29 @@ import {
 } from "@mui/material";
 import useUserStoreShallow from "../stores/userState.ts";
 import logo from "../assets/logo.png";
-import { DarkMode, LightMode } from "@mui/icons-material";
+import {
+  DarkMode,
+  Language as LanguageIcon,
+  LightMode,
+} from "@mui/icons-material";
 import { useState } from "react";
 import { useLocation } from "react-router";
+import { useTranslation } from "react-i18next";
+import {
+  changeLanguage,
+  SUPPORTED_LANGUAGES,
+  normalizeLanguage,
+} from "../i18n/index.ts";
 
-export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
+export const Navbar = ({ showProfile = false }: { showProfile: boolean }) => {
   const [anchorElAvatar, setAnchorElAvatar] = useState<null | HTMLElement>(
     null,
   );
+  const [anchorElLanguage, setAnchorElLanguage] = useState<null | HTMLElement>(
+    null,
+  );
+  const { t, i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
 
   const { mode, setMode } = useColorScheme();
   const isDarkMode = mode === "dark";
@@ -28,12 +43,9 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
   const { pathname } = useLocation();
   const isLoginPage = pathname === "/login";
 
-  const [username, avatar, isLoggedIn, logout] = useUserStoreShallow((state) => [
-    state.username,
-    state.avatar,
-    state.isLoggedIn,
-    state.logout,
-  ]);
+  const [username, avatar, isLoggedIn, logout] = useUserStoreShallow(
+    (state) => [state.username, state.avatar, state.isLoggedIn, state.logout],
+  );
 
   const switchTheme = () => {
     setMode(mode === "light" ? "dark" : "light");
@@ -56,6 +68,21 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
   const handleSettings = () => {
     closeAvatarMenu();
     window.location.href = "/settings";
+  };
+
+  const openLanguageMenu = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorElLanguage(event.currentTarget);
+  };
+
+  const closeLanguageMenu = () => {
+    setAnchorElLanguage(null);
+  };
+
+  const handleLanguageSelect = (
+    code: (typeof SUPPORTED_LANGUAGES)[number]["code"],
+  ) => {
+    closeLanguageMenu();
+    void changeLanguage(code);
   };
 
   return (
@@ -81,7 +108,7 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
                 color: isDarkMode ? "#9b842e" : "inherit",
               },
             }}
-            href={ isLoginPage ? "/" : "/login"}
+            href={isLoginPage ? "/" : "/login"}
           >
             HIRE ME!
           </Typography>
@@ -105,7 +132,7 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
                 size={"small"}
                 href="/login"
               >
-                Sign In
+                {t("common.signIn")}
               </Button>
             )}
             {showProfile && isLoggedIn && (
@@ -131,11 +158,40 @@ export const Navbar = ({showProfile=false}: {showProfile: boolean}) => {
                   <MenuItem disabled={true}>
                     <Typography>{username}</Typography>
                   </MenuItem>
-                  <MenuItem onClick={handleSettings}>Settings</MenuItem>
-                  <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                  <MenuItem onClick={handleSettings}>
+                    {t("common.settings")}
+                  </MenuItem>
+                  <MenuItem onClick={handleLogout}>
+                    {t("common.logout")}
+                  </MenuItem>
                 </Menu>
               </>
             )}
+
+            <IconButton
+              onClick={openLanguageMenu}
+              aria-label={t("common.languageChange")}
+              title={t("common.languageChange")}
+            >
+              <LanguageIcon color={isDarkMode ? "inherit" : "secondary"} />
+            </IconButton>
+            <Menu
+              anchorEl={anchorElLanguage}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+              open={Boolean(anchorElLanguage)}
+              onClose={closeLanguageMenu}
+            >
+              {SUPPORTED_LANGUAGES.map((option) => (
+                <MenuItem
+                  key={option.code}
+                  selected={option.code === language}
+                  onClick={() => handleLanguageSelect(option.code)}
+                >
+                  {option.nativeLabel}
+                </MenuItem>
+              ))}
+            </Menu>
 
             <IconButton onClick={switchTheme}>
               {mode === "light" && <LightMode color={"secondary"} />}

@@ -1,0 +1,30 @@
+const settings = {
+  title: "Ustawienia",
+  currentAvatar: "Obecny awatar",
+  newAvatarPreview: "Podgląd nowego awatara",
+  uploadNewAvatar: "Prześlij nowy awatar:",
+  maxAvatarSize: "Maks. rozmiar: 12 MB.",
+  updateAvatar: "Zaktualizuj awatar",
+  username: "Nazwa użytkownika",
+  email: "E-mail",
+  oldPassword: "Stare hasło",
+  currentPassword: "Obecne hasło",
+  changePassword: "Zmień hasło",
+  newPassword: "Nowe hasło",
+  confirmNewPassword: "Potwierdź nowe hasło",
+  save: "Zapisz ustawienia",
+  currentPasswordRequired: "Podaj obecne hasło.",
+  updateFailed: "Nie udało się zaktualizować ustawień. Spróbuj ponownie.",
+  updateSuccess: "Ustawienia zostały pomyślnie zaktualizowane.",
+  avatarSaveFailed: "Nie udało się zapisać awatara. Spróbuj ponownie.",
+  avatar: {
+    dragHint: "Przeciągnij, aby przesunąć, przewiń, aby powiększyć",
+    zoom: "Powiększenie",
+    rotation: "Obrót",
+    rotateLeft: "Obróć w lewo o 90°",
+    rotateRight: "Obróć w prawo o 90°",
+    reset: "Resetuj",
+  },
+};
+
+export default settings;

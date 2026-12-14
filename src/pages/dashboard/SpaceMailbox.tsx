@@ -30,6 +30,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import SyncIcon from "@mui/icons-material/Sync";
 import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
   deleteSpacesBySpaceIdMailboxByEmailId,
@@ -48,6 +49,7 @@ import useSpaceStoreShallow from "../../stores/spaceState.ts";
 
 export const SpaceMailbox = () => {
   const { spaceId } = useParams();
+  const { t, i18n } = useTranslation();
   const [currentSpace] = useSpaceStoreShallow((state) => [state.currentSpace]);
 
   const [emails, setEmails] = useState<SpaceEmailSummaryDto[]>([]);
@@ -97,7 +99,7 @@ export const SpaceMailbox = () => {
       setFeedback({
         severity: "error",
         message:
-          (error as ProblemDetails)?.detail ?? "Failed to load mailbox.",
+          (error as ProblemDetails)?.detail ?? t("mailbox.errors.loadMailbox"),
       });
       setLoading(false);
       return;
@@ -132,7 +134,7 @@ export const SpaceMailbox = () => {
           severity: "error",
           message:
             (mailboxRes.error as ProblemDetails)?.detail ??
-            "Failed to load mailbox.",
+            i18n.t("mailbox.errors.loadMailbox"),
         });
       } else {
         setEmails(mailboxRes.data.emails ?? []);
@@ -153,7 +155,7 @@ export const SpaceMailbox = () => {
     return () => {
       cancelled = true;
     };
-  }, [spaceId]);
+  }, [spaceId, i18n]);
 
   const handleSelectEmail = async (email: SpaceEmailSummaryDto) => {
     if (!spaceId || !email.id) return;
@@ -168,7 +170,7 @@ export const SpaceMailbox = () => {
       setFeedback({
         severity: "error",
         message:
-          (error as ProblemDetails)?.detail ?? "Failed to load email body.",
+          (error as ProblemDetails)?.detail ?? t("mailbox.errors.loadEmail"),
       });
       setLoadingDetail(false);
       return;
@@ -199,7 +201,7 @@ export const SpaceMailbox = () => {
     if (error || !data) {
       setFeedback({
         severity: "error",
-        message: "Failed to update read status.",
+        message: t("mailbox.errors.updateRead"),
       });
       return;
     }
@@ -226,7 +228,7 @@ export const SpaceMailbox = () => {
           severity: "error",
           message:
             (error as ProblemDetails)?.detail ??
-            "Failed to link application.",
+            t("mailbox.errors.linkApplication"),
         });
         return;
       }
@@ -260,7 +262,7 @@ export const SpaceMailbox = () => {
       setFeedback({
         severity: "error",
         message:
-          (error as ProblemDetails)?.detail ?? "Failed to delete email.",
+          (error as ProblemDetails)?.detail ?? t("mailbox.errors.deleteEmail"),
       });
       return;
     }
@@ -284,14 +286,14 @@ export const SpaceMailbox = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to sync IMAP inbox.",
+            (error as ProblemDetails)?.detail ?? t("mailbox.errors.sync"),
         });
         return;
       }
 
       setFeedback({
         severity: data.enabled ? "info" : "error",
-        message: data.message ?? "Sync finished.",
+        message: data.message ?? t("mailbox.syncFinished"),
       });
 
       if (data.enabled) {
@@ -337,25 +339,28 @@ export const SpaceMailbox = () => {
         <Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Typography variant="h4" component="h1">
-              {spaceName ? `${spaceName} — Mailbox` : "Space Mailbox"}
+              {spaceName
+                ? t("mailbox.title.withSpace", { name: spaceName })
+                : t("mailbox.title.default")}
             </Typography>
             {unreadCount > 0 && (
               <Chip
                 size="small"
                 color="primary"
-                label={`${unreadCount} unread`}
+                label={t("mailbox.unread", { count: unreadCount })}
               />
             )}
             <Chip
               size="small"
               variant="outlined"
               color={imapEnabled ? "success" : "warning"}
-              label={imapEnabled ? "IMAP Polling On" : "IMAP Disabled"}
+              label={
+                imapEnabled ? t("mailbox.imap.on") : t("mailbox.imap.disabled")
+              }
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Employer replies routed to this space via its forwarding alias or
-            Contact Email.
+            {t("mailbox.subtitle")}
           </Typography>
         </Box>
 
@@ -367,7 +372,7 @@ export const SpaceMailbox = () => {
             disabled={loading}
             onClick={() => void fetchMailbox()}
           >
-            Refresh
+            {t("common.actions.refresh")}
           </Button>
           <Button
             variant="contained"
@@ -382,7 +387,7 @@ export const SpaceMailbox = () => {
             disabled={syncing}
             onClick={() => void handleSyncNow()}
           >
-            Sync Now
+            {t("mailbox.actions.syncNow")}
           </Button>
         </Stack>
       </Stack>
@@ -399,11 +404,21 @@ export const SpaceMailbox = () => {
           }}
         >
           <Typography variant="caption">
-            Forward emails to{" "}
-            <strong>{forwardingAddress || "(Email:Address not configured)"}</strong>
-            {contactEmail ? ` (fallback match: ${contactEmail})` : ""}.
-            {!imapEnabled &&
-              " Set Email:ImapEnable = true in backend appsettings*.json to enable Hangfire polling."}
+            {t("mailbox.forwarding.lead")}{" "}
+            <strong>
+              {forwardingAddress || t("mailbox.forwarding.notConfigured")}
+            </strong>
+            {contactEmail ? (
+              <>
+                {" "}
+                {t("mailbox.forwarding.fallbackMatch", {
+                  email: contactEmail,
+                })}
+              </>
+            ) : (
+              "."
+            )}
+            {!imapEnabled && <> {t("mailbox.forwarding.imapHint")}</>}
           </Typography>
           {forwardingAddress && (
             <Button
@@ -413,7 +428,9 @@ export const SpaceMailbox = () => {
               onClick={() => void handleCopyForwarding()}
               sx={{ whiteSpace: "nowrap" }}
             >
-              {copiedAlias ? "Copied!" : "Copy Alias"}
+              {copiedAlias
+                ? t("common.actions.copied")
+                : t("mailbox.actions.copyAlias")}
             </Button>
           )}
         </Stack>
@@ -439,7 +456,7 @@ export const SpaceMailbox = () => {
         <TextField
           size="small"
           fullWidth
-          placeholder="Search sender, subject, or message body..."
+          placeholder={t("mailbox.search.placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -454,7 +471,7 @@ export const SpaceMailbox = () => {
         />
         <Stack direction="row" spacing={0.75}>
           <Chip
-            label="All"
+            label={t("common.actions.all")}
             color={!unreadOnly ? "primary" : "default"}
             variant={!unreadOnly ? "filled" : "outlined"}
             onClick={() => {
@@ -463,7 +480,7 @@ export const SpaceMailbox = () => {
             }}
           />
           <Chip
-            label="Unread"
+            label={t("mailbox.search.unread")}
             color={unreadOnly ? "primary" : "default"}
             variant={unreadOnly ? "filled" : "outlined"}
             onClick={() => {
@@ -472,7 +489,7 @@ export const SpaceMailbox = () => {
             }}
           />
           <Button type="submit" variant="outlined" size="small">
-            Search
+            {t("common.actions.search")}
           </Button>
         </Stack>
       </Stack>
@@ -500,7 +517,7 @@ export const SpaceMailbox = () => {
             >
               <CircularProgress size={22} />
               <Typography variant="body2" color="text.secondary">
-                Loading messages...
+                {t("mailbox.list.loading")}
               </Typography>
             </Stack>
           )}
@@ -509,8 +526,8 @@ export const SpaceMailbox = () => {
             <Box sx={{ p: 3, textAlign: "center" }}>
               <Typography variant="body2" color="text.secondary">
                 {unreadOnly
-                  ? "No unread messages."
-                  : "No emails received for this space yet."}
+                  ? t("mailbox.list.emptyUnread")
+                  : t("mailbox.list.empty")}
               </Typography>
             </Box>
           )}
@@ -554,7 +571,9 @@ export const SpaceMailbox = () => {
                             sx={{ whiteSpace: "nowrap" }}
                           >
                             {email.receivedAt
-                              ? new Date(email.receivedAt).toLocaleDateString()
+                              ? new Intl.DateTimeFormat(i18n.language).format(
+                                  new Date(email.receivedAt),
+                                )
                               : ""}
                           </Typography>
                         </Stack>
@@ -617,7 +636,9 @@ export const SpaceMailbox = () => {
               }}
             >
               <CircularProgress size={24} />
-              <Typography color="text.secondary">Loading message...</Typography>
+              <Typography color="text.secondary">
+                {t("mailbox.reader.loading")}
+              </Typography>
             </Stack>
           )}
 
@@ -631,7 +652,7 @@ export const SpaceMailbox = () => {
               }}
             >
               <Typography variant="body1" color="text.secondary">
-                Select an email from the inbox to read it.
+                {t("mailbox.reader.selectPrompt")}
               </Typography>
             </Stack>
           )}
@@ -656,8 +677,8 @@ export const SpaceMailbox = () => {
                       <Tooltip
                         title={
                           selectedDetail.isRead
-                            ? "Mark as Unread"
-                            : "Mark as Read"
+                            ? t("mailbox.reader.markUnread")
+                            : t("mailbox.reader.markRead")
                         }
                       >
                         <IconButton
@@ -671,7 +692,7 @@ export const SpaceMailbox = () => {
                           )}
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Delete Email">
+                      <Tooltip title={t("mailbox.reader.delete")}>
                         <IconButton
                           size="small"
                           color="error"
@@ -685,21 +706,24 @@ export const SpaceMailbox = () => {
 
                   <Stack spacing={0.25}>
                     <Typography variant="body2">
-                      <strong>From: </strong>
+                      <strong>{t("mailbox.reader.from")}:</strong>{" "}
                       {selectedDetail.fromName
                         ? `${selectedDetail.fromName} <${selectedDetail.fromAddress}>`
                         : selectedDetail.fromAddress}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      <strong>To: </strong>
+                      <strong>{t("mailbox.reader.to")}:</strong>{" "}
                       {selectedDetail.toAddress}
                       {selectedDetail.receivedAt
-                        ? ` · ${new Date(selectedDetail.receivedAt).toLocaleString()}`
+                        ? ` · ${new Intl.DateTimeFormat(i18n.language, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(selectedDetail.receivedAt))}`
                         : ""}
                     </Typography>
                     {selectedDetail.matchedRecipient && (
                       <Typography variant="caption" color="text.secondary">
-                        <strong>Routed via: </strong>
+                        <strong>{t("mailbox.reader.routedVia")}:</strong>{" "}
                         {selectedDetail.matchedRecipient}
                       </Typography>
                     )}
@@ -715,11 +739,11 @@ export const SpaceMailbox = () => {
                   >
                     <FormControl size="small" sx={{ minWidth: 260 }}>
                       <InputLabel id="link-app-label">
-                        Linked CV Application
+                        {t("mailbox.reader.linkedApplication")}
                       </InputLabel>
                       <Select
                         labelId="link-app-label"
-                        label="Linked CV Application"
+                        label={t("mailbox.reader.linkedApplication")}
                         disabled={updatingLink}
                         value={selectedDetail.cvApplicationId ?? ""}
                         onChange={(e) =>
@@ -727,7 +751,7 @@ export const SpaceMailbox = () => {
                         }
                       >
                         <MenuItem value="">
-                          <em>None (unlinked)</em>
+                          <em>{t("mailbox.reader.noneUnlinked")}</em>
                         </MenuItem>
                         {applications.map((app) => (
                           <MenuItem key={app.id} value={app.id ?? ""}>
@@ -747,7 +771,9 @@ export const SpaceMailbox = () => {
                         }}
                       >
                         <ToggleButton value="html">HTML</ToggleButton>
-                        <ToggleButton value="text">Plain Text</ToggleButton>
+                        <ToggleButton value="text">
+                          {t("mailbox.reader.plainText")}
+                        </ToggleButton>
                       </ToggleButtonGroup>
                     )}
                   </Stack>
@@ -759,7 +785,7 @@ export const SpaceMailbox = () => {
               <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
                 {viewMode === "html" && selectedDetail.bodyHtml ? (
                   <iframe
-                    title="Email Content"
+                    title={t("mailbox.reader.emailContentTitle")}
                     sandbox=""
                     srcDoc={selectedDetail.bodyHtml}
                     style={{
@@ -780,7 +806,7 @@ export const SpaceMailbox = () => {
                     }}
                   >
                     <Typography variant="body2">
-                      {selectedDetail.bodyText || "(Empty message body)"}
+                      {selectedDetail.bodyText || t("mailbox.reader.emptyBody")}
                     </Typography>
                   </Box>
                 )}

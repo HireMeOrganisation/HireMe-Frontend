@@ -40,6 +40,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useEffect, useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
   deleteSpacesBySpaceIdCvTrackerByApplicationId,
@@ -67,6 +68,17 @@ const ALL_STATUSES: CvApplicationStatus[] = [
   "Ghosted",
   "Archived",
 ];
+
+const STATUS_LABEL_KEYS = {
+  Draft: "common.status.draft",
+  Ready: "common.status.ready",
+  Applied: "common.status.applied",
+  Interviewing: "common.status.interviewing",
+  Offer: "common.status.offer",
+  Rejected: "common.status.rejected",
+  Ghosted: "common.status.ghosted",
+  Archived: "common.status.archived",
+} as const;
 
 const STATUS_COLORS: Record<
   CvApplicationStatus,
@@ -123,7 +135,20 @@ const formFromApplication = (app: CvApplicationDto): ApplicationFormState => ({
 
 export const SpaceCvTracker = () => {
   const { spaceId } = useParams();
+  const { t, i18n } = useTranslation();
   const [currentSpace] = useSpaceStoreShallow((state) => [state.currentSpace]);
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(i18n.language),
+    [i18n.language],
+  );
+  const dateTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    [i18n.language],
+  );
 
   const [applications, setApplications] = useState<CvApplicationDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -176,7 +201,7 @@ export const SpaceCvTracker = () => {
       setFeedback({
         severity: "error",
         message:
-          (error as ProblemDetails)?.detail ?? "Failed to load applications.",
+          (error as ProblemDetails)?.detail ?? t("cv.tracker.loadFailed"),
       });
       setLoading(false);
       return;
@@ -202,7 +227,8 @@ export const SpaceCvTracker = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to load applications.",
+            (error as ProblemDetails)?.detail ??
+            i18n.t("cv.tracker.loadFailed"),
         });
       } else {
         setApplications(data);
@@ -213,7 +239,7 @@ export const SpaceCvTracker = () => {
     return () => {
       cancelled = true;
     };
-  }, [spaceId]);
+  }, [spaceId, i18n]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { All: applications.length };
@@ -264,10 +290,16 @@ export const SpaceCvTracker = () => {
     target: "create" | "form",
   ) => {
     const warnings = result.warnings ?? [];
-    const viaLabel = result.scrapeMethod ? ` via ${result.scrapeMethod}` : "";
     const notice = {
       severity: warnings.length > 0 ? ("warning" as const) : ("info" as const),
-      message: `Scaffolded listing using ${result.modelUsed ?? "AI"}${viaLabel}. Review the fields below before saving.`,
+      message: result.scrapeMethod
+        ? t("cv.tracker.scaffoldedNoticeVia", {
+            model: result.modelUsed ?? t("cv.tracker.aiFallback"),
+            method: result.scrapeMethod,
+          })
+        : t("cv.tracker.scaffoldedNotice", {
+            model: result.modelUsed ?? t("cv.tracker.aiFallback"),
+          }),
       warnings,
     };
 
@@ -323,8 +355,7 @@ export const SpaceCvTracker = () => {
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: ProblemDetails } })?.response?.data
-          ?.detail ??
-        "Could not extract listing details from that URL. Try 'Import from Screenshot / URL' instead.";
+          ?.detail ?? t("cv.tracker.extractUrlFailed");
       setFormExtractNotice({
         severity: "error",
         message: detail,
@@ -365,7 +396,7 @@ export const SpaceCvTracker = () => {
             severity: "error",
             message:
               (error as ProblemDetails)?.detail ??
-              "Failed to update application.",
+              t("cv.tracker.updateFailed"),
           });
           return;
         }
@@ -377,7 +408,10 @@ export const SpaceCvTracker = () => {
         setFormOpen(false);
         setFeedback({
           severity: "success",
-          message: `Updated ${data.employerName} — ${data.jobTitle}.`,
+          message: t("cv.tracker.updated", {
+            employer: data.employerName,
+            jobTitle: data.jobTitle,
+          }),
         });
       } else {
         const { data, error } = await postSpacesBySpaceIdCvTracker({
@@ -402,7 +436,7 @@ export const SpaceCvTracker = () => {
             severity: "error",
             message:
               (error as ProblemDetails)?.detail ??
-              "Failed to create application.",
+              t("cv.tracker.createFailed"),
           });
           return;
         }
@@ -412,7 +446,10 @@ export const SpaceCvTracker = () => {
         setFormOpen(false);
         setFeedback({
           severity: "success",
-          message: `Added ${data.employerName} — ${data.jobTitle}.`,
+          message: t("cv.tracker.added", {
+            employer: data.employerName,
+            jobTitle: data.jobTitle,
+          }),
         });
       }
     } finally {
@@ -438,7 +475,8 @@ export const SpaceCvTracker = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to update status.",
+            (error as ProblemDetails)?.detail ??
+            t("cv.tracker.statusUpdateFailed"),
         });
         return;
       }
@@ -464,19 +502,21 @@ export const SpaceCvTracker = () => {
           severity: "error",
           message:
             (error as ProblemDetails)?.detail ??
-            "Failed to delete application.",
+            t("cv.tracker.deleteFailed"),
         });
         return;
       }
 
       const removedId = deleteTarget.id;
-      const label = `${deleteTarget.employerName} — ${deleteTarget.jobTitle}`;
       setApplications((prev) => prev.filter((a) => a.id !== removedId));
       if (selectedApp?.id === removedId) setSelectedApp(null);
       setDeleteTarget(null);
       setFeedback({
         severity: "success",
-        message: `Deleted application: ${label}.`,
+        message: t("cv.tracker.deleted", {
+          employer: deleteTarget.employerName,
+          jobTitle: deleteTarget.jobTitle,
+        }),
       });
     } finally {
       setDeleting(false);
@@ -498,10 +538,12 @@ export const SpaceCvTracker = () => {
       >
         <Box>
           <Typography variant="h4" component="h1">
-            {spaceName ? `${spaceName} — CV Tracker` : "CV Tracker"}
+            {spaceName
+              ? t("cv.tracker.titleWithSpace", { space: spaceName })
+              : t("cv.tracker.title")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Track employers, job postings, application states, and tailored CVs.
+            {t("cv.tracker.subtitle")}
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
@@ -511,7 +553,7 @@ export const SpaceCvTracker = () => {
             disabled={loading}
             onClick={() => void fetchApplications()}
           >
-            Refresh
+            {t("common.actions.refresh")}
           </Button>
           <Button
             variant="outlined"
@@ -519,14 +561,14 @@ export const SpaceCvTracker = () => {
             startIcon={<AutoAwesomeIcon />}
             onClick={() => openImportDialog("create")}
           >
-            Import Listing
+            {t("cv.tracker.importListing")}
           </Button>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={openCreateDialog}
           >
-            Add Application
+            {t("cv.tracker.addApplication")}
           </Button>
         </Stack>
       </Stack>
@@ -534,7 +576,9 @@ export const SpaceCvTracker = () => {
       {/* Status Filter Chips */}
       <Stack direction="row" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 1 }}>
         <Chip
-          label={`All (${statusCounts.All ?? 0})`}
+          label={t("cv.tracker.allCount", {
+            count: statusCounts.All ?? 0,
+          })}
           variant={statusFilter === "All" ? "filled" : "outlined"}
           color={statusFilter === "All" ? "primary" : "default"}
           onClick={() => setStatusFilter("All")}
@@ -542,7 +586,10 @@ export const SpaceCvTracker = () => {
         {ALL_STATUSES.map((st) => (
           <Chip
             key={st}
-            label={`${st} (${statusCounts[st] ?? 0})`}
+            label={t("cv.tracker.statusCount", {
+              status: t(STATUS_LABEL_KEYS[st]),
+              count: statusCounts[st] ?? 0,
+            })}
             color={statusFilter === st ? STATUS_COLORS[st] : "default"}
             variant={statusFilter === st ? "filled" : "outlined"}
             onClick={() => setStatusFilter(st)}
@@ -554,7 +601,7 @@ export const SpaceCvTracker = () => {
       <TextField
         size="small"
         fullWidth
-        placeholder="Filter by employer, job title, location, or notes..."
+        placeholder={t("cv.tracker.searchPlaceholder")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         slotProps={{
@@ -579,11 +626,13 @@ export const SpaceCvTracker = () => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Employer & Role</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Applied</TableCell>
-              <TableCell>Updated</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell>{t("cv.tracker.columns.employerRole")}</TableCell>
+              <TableCell>{t("cv.tracker.columns.status")}</TableCell>
+              <TableCell>{t("cv.tracker.columns.applied")}</TableCell>
+              <TableCell>{t("cv.tracker.columns.updated")}</TableCell>
+              <TableCell align="right">
+                {t("cv.tracker.columns.actions")}
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -601,8 +650,8 @@ export const SpaceCvTracker = () => {
                   <Stack spacing={1} sx={{ alignItems: "center" }}>
                     <Typography variant="body1" color="text.secondary">
                       {applications.length === 0
-                        ? "No applications tracked yet."
-                        : "No applications match the current filters."}
+                        ? t("cv.tracker.empty.none")
+                        : t("cv.tracker.empty.noMatch")}
                     </Typography>
                     {applications.length === 0 && (
                       <Stack direction="row" spacing={1}>
@@ -613,7 +662,7 @@ export const SpaceCvTracker = () => {
                           startIcon={<AutoAwesomeIcon />}
                           onClick={() => openImportDialog("create")}
                         >
-                          Import from URL / Screenshot
+                          {t("cv.tracker.importFromSource")}
                         </Button>
                         <Button
                           variant="contained"
@@ -621,7 +670,7 @@ export const SpaceCvTracker = () => {
                           startIcon={<AddIcon />}
                           onClick={openCreateDialog}
                         >
-                          Add First Application
+                          {t("cv.tracker.addFirstApplication")}
                         </Button>
                       </Stack>
                     )}
@@ -658,7 +707,7 @@ export const SpaceCvTracker = () => {
                             — {app.jobTitle}
                           </Typography>
                           {app.jobUrl && (
-                            <Tooltip title="Open Job Posting">
+                            <Tooltip title={t("cv.tracker.tooltips.openPosting")}>
                               <IconButton
                                 size="small"
                                 onClick={(e) => {
@@ -700,7 +749,9 @@ export const SpaceCvTracker = () => {
                         renderValue={(val) => (
                           <Chip
                             size="small"
-                            label={val}
+                            label={t(
+                              STATUS_LABEL_KEYS[val as CvApplicationStatus],
+                            )}
                             color={STATUS_COLORS[val as CvApplicationStatus]}
                           />
                         )}
@@ -709,7 +760,7 @@ export const SpaceCvTracker = () => {
                           <MenuItem key={st} value={st}>
                             <Chip
                               size="small"
-                              label={st}
+                              label={t(STATUS_LABEL_KEYS[st])}
                               color={STATUS_COLORS[st]}
                             />
                           </MenuItem>
@@ -720,7 +771,7 @@ export const SpaceCvTracker = () => {
                     <TableCell>
                       <Typography variant="caption" color="text.secondary">
                         {app.appliedAt
-                          ? new Date(app.appliedAt).toLocaleDateString()
+                          ? dateFormatter.format(new Date(app.appliedAt))
                           : "—"}
                       </Typography>
                     </TableCell>
@@ -728,7 +779,7 @@ export const SpaceCvTracker = () => {
                     <TableCell>
                       <Typography variant="caption" color="text.secondary">
                         {app.updatedAt
-                          ? new Date(app.updatedAt).toLocaleDateString()
+                          ? dateFormatter.format(new Date(app.updatedAt))
                           : "—"}
                       </Typography>
                     </TableCell>
@@ -742,7 +793,7 @@ export const SpaceCvTracker = () => {
                         spacing={0.25}
                         sx={{ justifyContent: "flex-end" }}
                       >
-                        <Tooltip title="Inspect Application">
+                        <Tooltip title={t("cv.tracker.tooltips.inspect")}>
                           <IconButton
                             size="small"
                             onClick={() => setSelectedApp(app)}
@@ -750,7 +801,7 @@ export const SpaceCvTracker = () => {
                             <VisibilityIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Edit Application">
+                        <Tooltip title={t("cv.tracker.tooltips.edit")}>
                           <IconButton
                             size="small"
                             onClick={() => openEditDialog(app)}
@@ -758,7 +809,7 @@ export const SpaceCvTracker = () => {
                             <EditIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Delete Application">
+                        <Tooltip title={t("cv.tracker.tooltips.delete")}>
                           <IconButton
                             size="small"
                             color="error"
@@ -825,10 +876,12 @@ export const SpaceCvTracker = () => {
               sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}
             >
               <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel id="drawer-status-label">Status</InputLabel>
+                <InputLabel id="drawer-status-label">
+                  {t("cv.tracker.details.status")}
+                </InputLabel>
                 <Select
                   labelId="drawer-status-label"
-                  label="Status"
+                  label={t("cv.tracker.details.status")}
                   value={selectedApp.status ?? "Draft"}
                   disabled={updatingStatusId === selectedApp.id}
                   onChange={(e) =>
@@ -840,7 +893,7 @@ export const SpaceCvTracker = () => {
                 >
                   {ALL_STATUSES.map((st) => (
                     <MenuItem key={st} value={st}>
-                      {st}
+                      {t(STATUS_LABEL_KEYS[st])}
                     </MenuItem>
                   ))}
                 </Select>
@@ -852,7 +905,7 @@ export const SpaceCvTracker = () => {
                 startIcon={<EditIcon />}
                 onClick={() => openEditDialog(selectedApp)}
               >
-                Edit
+                {t("common.actions.edit")}
               </Button>
               <Button
                 size="small"
@@ -861,7 +914,7 @@ export const SpaceCvTracker = () => {
                 startIcon={<DeleteIcon />}
                 onClick={() => setDeleteTarget(selectedApp)}
               >
-                Delete
+                {t("common.actions.delete")}
               </Button>
             </Stack>
 
@@ -871,7 +924,7 @@ export const SpaceCvTracker = () => {
             <Stack spacing={0.75}>
               {selectedApp.jobUrl && (
                 <Typography variant="body2">
-                  <strong>Posting URL: </strong>
+                  <strong>{t("cv.tracker.details.postingUrl")}: </strong>
                   <Link
                     href={selectedApp.jobUrl}
                     target="_blank"
@@ -883,19 +936,19 @@ export const SpaceCvTracker = () => {
               )}
               {selectedApp.location && (
                 <Typography variant="body2">
-                  <strong>Location: </strong>
+                  <strong>{t("cv.tracker.details.location")}: </strong>
                   {selectedApp.location}
                 </Typography>
               )}
               {selectedApp.salaryRange && (
                 <Typography variant="body2">
-                  <strong>Salary Range: </strong>
+                  <strong>{t("cv.tracker.details.salaryRange")}: </strong>
                   {selectedApp.salaryRange}
                 </Typography>
               )}
               {(selectedApp.contactPerson || selectedApp.contactEmail) && (
                 <Typography variant="body2">
-                  <strong>Contact: </strong>
+                  <strong>{t("cv.tracker.details.contact")}: </strong>
                   {[selectedApp.contactPerson, selectedApp.contactEmail]
                     .filter(Boolean)
                     .join(" · ")}
@@ -903,8 +956,8 @@ export const SpaceCvTracker = () => {
               )}
               {selectedApp.appliedAt && (
                 <Typography variant="body2">
-                  <strong>Applied: </strong>
-                  {new Date(selectedApp.appliedAt).toLocaleString()}
+                  <strong>{t("cv.tracker.details.applied")}: </strong>
+                  {dateTimeFormatter.format(new Date(selectedApp.appliedAt))}
                 </Typography>
               )}
             </Stack>
@@ -915,7 +968,9 @@ export const SpaceCvTracker = () => {
                 key={selectedApp.id}
                 spaceId={spaceId}
                 applicationId={selectedApp.id}
-                employerName={selectedApp.employerName ?? "Employer"}
+                employerName={
+                  selectedApp.employerName ?? t("cv.tracker.employerFallback")
+                }
                 onGenerationCompleted={() => void fetchApplications()}
               />
             )}
@@ -927,7 +982,7 @@ export const SpaceCvTracker = () => {
                   color="text.secondary"
                   gutterBottom
                 >
-                  Job Description
+                  {t("cv.tracker.details.jobDescription")}
                 </Typography>
                 <Paper
                   variant="outlined"
@@ -947,7 +1002,7 @@ export const SpaceCvTracker = () => {
                   color="text.secondary"
                   gutterBottom
                 >
-                  Employer & Tailoring Notes
+                  {t("cv.tracker.details.notes")}
                 </Typography>
                 <Paper
                   variant="outlined"
@@ -981,7 +1036,9 @@ export const SpaceCvTracker = () => {
               }}
             >
               <span>
-                {editingApp ? "Edit Application" : "Add New CV Application"}
+                {editingApp
+                  ? t("cv.tracker.form.editTitle")
+                  : t("cv.tracker.form.addTitle")}
               </span>
               <Button
                 size="small"
@@ -991,7 +1048,7 @@ export const SpaceCvTracker = () => {
                 disabled={savingForm || fillingFromUrl}
                 onClick={() => openImportDialog("form")}
               >
-                Import from Screenshot / URL
+                {t("cv.tracker.form.importButton")}
               </Button>
             </Stack>
           </DialogTitle>
@@ -1021,7 +1078,7 @@ export const SpaceCvTracker = () => {
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Employer Name"
+                    label={t("cv.tracker.form.employerName")}
                     required
                     size="small"
                     fullWidth
@@ -1029,12 +1086,12 @@ export const SpaceCvTracker = () => {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, employerName: e.target.value }))
                     }
-                    placeholder="e.g. Acme Corp"
+                    placeholder={t("cv.tracker.form.employerNamePlaceholder")}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Job Title"
+                    label={t("cv.tracker.form.jobTitle")}
                     required
                     size="small"
                     fullWidth
@@ -1042,7 +1099,7 @@ export const SpaceCvTracker = () => {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, jobTitle: e.target.value }))
                     }
-                    placeholder="e.g. Senior .NET Engineer"
+                    placeholder={t("cv.tracker.form.jobTitlePlaceholder")}
                   />
                 </Grid>
               </Grid>
@@ -1051,7 +1108,7 @@ export const SpaceCvTracker = () => {
                 <Grid size={{ xs: 12, sm: 8 }}>
                   <Stack direction="row" spacing={1}>
                     <TextField
-                      label="Job Posting URL (optional)"
+                      label={t("cv.tracker.form.jobUrl")}
                       size="small"
                       fullWidth
                       value={form.jobUrl}
@@ -1061,7 +1118,7 @@ export const SpaceCvTracker = () => {
                       }
                       placeholder="https://company.com/careers/..."
                     />
-                    <Tooltip title="Fetch & auto-fill fields from this URL">
+                    <Tooltip title={t("cv.tracker.form.fillTooltip")}>
                       <span>
                         <Button
                           variant="outlined"
@@ -1079,7 +1136,9 @@ export const SpaceCvTracker = () => {
                           }
                           sx={{ whiteSpace: "nowrap", height: 40 }}
                         >
-                          {fillingFromUrl ? "Filling..." : "Fill from URL"}
+                          {fillingFromUrl
+                            ? t("cv.tracker.form.filling")
+                            : t("cv.tracker.form.fill")}
                         </Button>
                       </span>
                     </Tooltip>
@@ -1087,10 +1146,12 @@ export const SpaceCvTracker = () => {
                 </Grid>
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <FormControl fullWidth size="small">
-                    <InputLabel id="app-status-label">Status</InputLabel>
+                    <InputLabel id="app-status-label">
+                      {t("cv.tracker.form.status")}
+                    </InputLabel>
                     <Select
                       labelId="app-status-label"
-                      label="Status"
+                      label={t("cv.tracker.form.status")}
                       value={form.status}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -1101,7 +1162,7 @@ export const SpaceCvTracker = () => {
                     >
                       {ALL_STATUSES.map((st) => (
                         <MenuItem key={st} value={st}>
-                          {st}
+                          {t(STATUS_LABEL_KEYS[st])}
                         </MenuItem>
                       ))}
                     </Select>
@@ -1112,31 +1173,31 @@ export const SpaceCvTracker = () => {
               <Grid container spacing={1.5}>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Location / Work Mode (optional)"
+                    label={t("cv.tracker.form.location")}
                     size="small"
                     fullWidth
                     value={form.location}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, location: e.target.value }))
                     }
-                    placeholder="Remote / Hybrid — Warsaw"
+                    placeholder={t("cv.tracker.form.locationPlaceholder")}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Salary Range (optional)"
+                    label={t("cv.tracker.form.salaryRange")}
                     size="small"
                     fullWidth
                     value={form.salaryRange}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, salaryRange: e.target.value }))
                     }
-                    placeholder="e.g. 22k - 28k PLN B2B"
+                    placeholder={t("cv.tracker.form.salaryRangePlaceholder")}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Contact / Recruiter Name (optional)"
+                    label={t("cv.tracker.form.contactPerson")}
                     size="small"
                     fullWidth
                     value={form.contactPerson}
@@ -1147,7 +1208,7 @@ export const SpaceCvTracker = () => {
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
-                    label="Contact Email (optional)"
+                    label={t("cv.tracker.form.contactEmail")}
                     type="email"
                     size="small"
                     fullWidth
@@ -1160,7 +1221,7 @@ export const SpaceCvTracker = () => {
               </Grid>
 
               <TextField
-                label="Job Description / Requirements"
+                label={t("cv.tracker.form.jobDescription")}
                 size="small"
                 fullWidth
                 multiline
@@ -1169,11 +1230,13 @@ export const SpaceCvTracker = () => {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, jobDescription: e.target.value }))
                 }
-                placeholder="Paste the job posting text here (used by the Heavy AI model to tailor your CV)..."
+                placeholder={t(
+                  "cv.tracker.form.jobDescriptionPlaceholder",
+                )}
               />
 
               <TextField
-                label="Employer & Tailoring Notes (optional)"
+                label={t("cv.tracker.form.notes")}
                 size="small"
                 fullWidth
                 multiline
@@ -1182,7 +1245,7 @@ export const SpaceCvTracker = () => {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, employerNotes: e.target.value }))
                 }
-                placeholder="Company context, referral info, specific projects or skills to emphasize for this employer..."
+                placeholder={t("cv.tracker.form.notesPlaceholder")}
               />
             </Stack>
           </DialogContent>
@@ -1191,7 +1254,7 @@ export const SpaceCvTracker = () => {
               onClick={() => setFormOpen(false)}
               disabled={savingForm}
             >
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button
               type="submit"
@@ -1202,7 +1265,9 @@ export const SpaceCvTracker = () => {
                 !form.jobTitle.trim()
               }
             >
-              {editingApp ? "Save Changes" : "Add Application"}
+              {editingApp
+                ? t("cv.tracker.form.saveChanges")
+                : t("cv.tracker.addApplication")}
             </Button>
           </DialogActions>
         </Box>
@@ -1215,19 +1280,22 @@ export const SpaceCvTracker = () => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Delete Application</DialogTitle>
+        <DialogTitle>{t("cv.tracker.deleteDialog.title")}</DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            Delete{" "}
-            <strong>
-              {deleteTarget?.employerName} — {deleteTarget?.jobTitle}
-            </strong>
-            ? This cannot be undone.
+            <Trans
+              i18nKey="cv.tracker.deleteDialog.confirm"
+              values={{
+                employer: deleteTarget?.employerName ?? "",
+                jobTitle: deleteTarget?.jobTitle ?? "",
+              }}
+              components={{ strong: <strong /> }}
+            />
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -1235,7 +1303,7 @@ export const SpaceCvTracker = () => {
             onClick={handleConfirmDelete}
             disabled={deleting}
           >
-            Delete
+            {t("common.actions.delete")}
           </Button>
         </DialogActions>
       </Dialog>

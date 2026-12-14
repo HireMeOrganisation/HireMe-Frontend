@@ -5,64 +5,59 @@ import cvPipelineImg from "../assets/showcase-cv-pipeline.jpg";
 import cvTrackerImg from "../assets/showcase-cv-tracker.jpg";
 import spacesMailboxImg from "../assets/showcase-spaces-mailbox.jpg";
 import useUserStoreShallow from "../stores/userState.ts";
+import { useTranslation } from "react-i18next";
 
 // In the order you use them: profile, then job, then CV.
 const STEPS = [
   {
-    title: "Set up your profile once",
-    paragraphs: [
-      "Import a CV you already have (PDF, TXT, Markdown, HTML or ZIP), then edit it by chatting with the AI. If a rewrite is worse, undo it.",
-      "Each candidate gets their own Space with its own forwarding address. Forward employer emails there and they're linked to the matching application.",
+    titleKey: "home.steps.profile.title",
+    paragraphKeys: [
+      "home.steps.profile.paragraph1",
+      "home.steps.profile.paragraph2",
     ],
     image: spacesMailboxImg,
-    imageAlt: "A candidate Space with the AI profile editor and mailbox",
+    imageAltKey: "home.steps.profile.imageAlt",
   },
   {
-    title: "Paste in the job",
-    paragraphs: [
-      "Give it a link, a screenshot from your clipboard or a file. HireMe! reads the listing and fills in the application for you.",
-      "Status, salary and recruiter contact stay together, from draft through applied and interviewing to offer.",
-    ],
+    titleKey: "home.steps.job.title",
+    paragraphKeys: ["home.steps.job.paragraph1", "home.steps.job.paragraph2"],
     image: cvTrackerImg,
-    imageAlt: "The CV tracker and job listing importer",
+    imageAltKey: "home.steps.job.imageAlt",
   },
   {
-    title: "Get a CV written for that employer",
-    paragraphs: [
-      "A larger model plans what to emphasise and how the page should look. A faster one builds it. You can also use only the fast one while you iterate.",
-      "You get an A4 PDF that applicant tracking systems can read, based on your real experience. Every version is kept.",
-    ],
+    titleKey: "home.steps.cv.title",
+    paragraphKeys: ["home.steps.cv.paragraph1", "home.steps.cv.paragraph2"],
     image: cvPipelineImg,
-    imageAlt: "The two-model CV generation pipeline",
+    imageAltKey: "home.steps.cv.imageAlt",
   },
-];
+] as const;
 
 const DETAILS = [
   {
-    term: "Your choice of AI",
-    text: "OpenAI-compatible APIs (OpenAI, OpenRouter, Ollama, LiteLLM), OpenCode Go in both OpenAI and Anthropic formats, or Antigravity's local agy CLI.",
+    termKey: "home.details.ai.term",
+    textKey: "home.details.ai.text",
   },
   {
-    term: "Agentic tools",
-    text: "OpenCode Go models can page through PDFs, search ZIPs, fetch job links and check their own JSON and CV HTML over several turns.",
+    termKey: "home.details.agentic.term",
+    textKey: "home.details.agentic.text",
   },
   {
-    term: "Shared Spaces",
-    text: "Owners and Mods can share a Space. Administration (all Spaces, users, Hangfire and app settings) is for Ops only.",
+    termKey: "home.details.sharedSpaces.term",
+    textKey: "home.details.sharedSpaces.text",
   },
   {
-    term: "Background jobs",
-    text: "Hangfire, backed by PostgreSQL, runs CV generation and inbox sync. Ops can inspect it in the built-in dashboard.",
+    termKey: "home.details.backgroundJobs.term",
+    textKey: "home.details.backgroundJobs.text",
   },
   {
-    term: "Security",
-    text: "API keys and mail credentials never leave the backend. Argon2 hashing, RSA-signed tokens, user bans and optional Turnstile.",
+    termKey: "home.details.security.term",
+    textKey: "home.details.security.text",
   },
   {
-    term: "Settings in the browser",
-    text: "Discover and test models, switch between them, set upload limits and turn profile chat on or off.",
+    termKey: "home.details.browserSettings.term",
+    textKey: "home.details.browserSettings.text",
   },
-];
+] as const;
 
 const MONO =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
@@ -73,17 +68,17 @@ const REPOS = [
     owner: "SneakyAnimeow",
     name: "HireMe-Frontend",
     url: "https://github.com/SneakyAnimeow/HireMe-Frontend",
-    text: "The web app you're looking at.",
-    stack: "React 19 · TypeScript · Vite · Material UI 9 · Zustand · OpenAPI-TS",
+    textKey: "home.source.frontend.text",
+    stackKey: "home.source.frontend.stack",
   },
   {
     owner: "SneakyAnimeow",
     name: "HireMe-Backend",
     url: "https://github.com/SneakyAnimeow/HireMe-Backend",
-    text: "The API and background workers.",
-    stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
+    textKey: "home.source.backend.text",
+    stackKey: "home.source.backend.stack",
   },
-];
+] as const;
 
 // Shared two-column layout, so every section lines up on the same edges.
 const columns = {
@@ -112,6 +107,7 @@ const sectionTitle = {
 
 export const Home = () => {
   const [isLoggedIn] = useUserStoreShallow((state) => [state.isLoggedIn]);
+  const { t } = useTranslation();
 
   return (
     <Box sx={{ maxWidth: 1200, mx: "auto", pb: 4 }}>
@@ -140,19 +136,18 @@ export const Home = () => {
             textWrap: "balance",
           }}
         >
-          Fight fire{" "}
+          {t("home.hero.titleLine1")}{" "}
           <Box component="span" sx={{ color: "secondary.main" }}>
-            with fire.
+            {t("home.hero.titleAccent")}
           </Box>
         </Typography>
 
         <Box>
           <Typography sx={{ fontSize: "1.15rem", lineHeight: 1.6 }}>
-            Employers use software to filter you out. HireMe! writes a CV for
-            each job, keeps track of where you applied and collects the replies.
+            {t("home.hero.subtitle")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1.5, lineHeight: 1.6 }}>
-            It's open source, and you run it on your own server.
+            {t("home.hero.selfHosted")}
           </Typography>
           <Button
             component={RouterLink}
@@ -162,7 +157,9 @@ export const Home = () => {
             disableElevation
             sx={{ mt: 3, px: 4, fontWeight: 700, textTransform: "none" }}
           >
-            {isLoggedIn ? "Open dashboard" : "Get started"}
+            {isLoggedIn
+              ? t("home.hero.openDashboard")
+              : t("home.hero.getStarted")}
           </Button>
         </Box>
       </Box>
@@ -170,21 +167,21 @@ export const Home = () => {
       {/* How it works */}
       {STEPS.map((step) => (
         <Box
-          key={step.title}
+          key={step.titleKey}
           component="section"
           sx={{ ...section, ...columns }}
         >
           <Box>
             <Typography component="h2" sx={sectionTitle}>
-              {step.title}
+              {t(step.titleKey)}
             </Typography>
-            {step.paragraphs.map((paragraph) => (
+            {step.paragraphKeys.map((paragraphKey) => (
               <Typography
-                key={paragraph}
+                key={paragraphKey}
                 color="text.secondary"
                 sx={{ mt: 2, lineHeight: 1.7 }}
               >
-                {paragraph}
+                {t(paragraphKey)}
               </Typography>
             ))}
           </Box>
@@ -192,7 +189,7 @@ export const Home = () => {
           <Box
             component="img"
             src={step.image}
-            alt={step.imageAlt}
+            alt={t(step.imageAltKey)}
             loading="lazy"
             sx={{
               width: "100%",
@@ -211,7 +208,7 @@ export const Home = () => {
       {/* Details */}
       <Box component="section" sx={{ ...section, ...columns }}>
         <Typography component="h2" sx={sectionTitle}>
-          Running it yourself
+          {t("home.details.title")}
         </Typography>
         <Box
           component="dl"
@@ -227,9 +224,9 @@ export const Home = () => {
           }}
         >
           {DETAILS.map((detail) => (
-            <Box key={detail.term}>
+            <Box key={detail.termKey}>
               <Typography component="dt" sx={{ fontWeight: 700 }}>
-                {detail.term}
+                {t(detail.termKey)}
               </Typography>
               <Typography
                 component="dd"
@@ -237,7 +234,7 @@ export const Home = () => {
                 color="text.secondary"
                 sx={{ m: 0, mt: 0.75, lineHeight: 1.65 }}
               >
-                {detail.text}
+                {t(detail.textKey)}
               </Typography>
             </Box>
           ))}
@@ -248,11 +245,10 @@ export const Home = () => {
       <Box component="section" sx={{ ...section, ...columns }}>
         <Box>
           <Typography component="h2" sx={sectionTitle}>
-            Source code
+            {t("home.source.title")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 2, lineHeight: 1.7 }}>
-            Both repositories are public on GitHub with setup guides, mail
-            routing config and AI provider docs.
+            {t("home.source.description")}
           </Typography>
         </Box>
 
@@ -322,7 +318,7 @@ export const Home = () => {
                   color="text.secondary"
                   sx={{ mt: 0.75, lineHeight: 1.6 }}
                 >
-                  {repo.text}
+                  {t(repo.textKey)}
                 </Typography>
               </Box>
 
@@ -337,7 +333,7 @@ export const Home = () => {
                   color: "text.secondary",
                 }}
               >
-                {repo.stack}
+                {t(repo.stackKey)}
               </Typography>
             </Link>
           ))}
@@ -361,7 +357,7 @@ export const Home = () => {
         }}
       >
         <Typography variant="body2">
-          © {CURRENT_YEAR} HireMe! = Open source, self-hosted, AI-assisted CV generation and application tracking.
+          {t("home.footer", { year: CURRENT_YEAR })}
         </Typography>
         <Link
           component="button"
@@ -371,7 +367,7 @@ export const Home = () => {
           variant="body2"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
-          Back to top ↑
+          {t("home.backToTop")}
         </Link>
       </Box>
     </Box>

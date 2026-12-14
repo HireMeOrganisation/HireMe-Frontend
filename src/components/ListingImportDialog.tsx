@@ -28,12 +28,14 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import LinkIcon from "@mui/icons-material/Link";
 import PsychologyIcon from "@mui/icons-material/Psychology";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type {
   AiExtractListingResponse,
   AiSlot,
   ProblemDetails,
 } from "../api";
 import { client } from "../api/client.gen";
+import i18n from "../i18n";
 import usePageStoreShallow from "../stores/pageState.ts";
 
 interface AttachedItem {
@@ -55,9 +57,25 @@ const isImageFile = (file: File) =>
   /\.(png|jpe?g|webp|gif)$/i.test(file.name);
 
 const formatBytes = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) {
+    return i18n.t("common.units.bytes", {
+      value: new Intl.NumberFormat(i18n.language).format(bytes),
+    });
+  }
+  if (bytes < 1024 * 1024) {
+    return i18n.t("common.units.kb", {
+      value: new Intl.NumberFormat(i18n.language, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(bytes / 1024),
+    });
+  }
+  return i18n.t("common.units.mb", {
+    value: new Intl.NumberFormat(i18n.language, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(bytes / (1024 * 1024)),
+  });
 };
 
 export const ListingImportDialog = ({
@@ -67,9 +85,13 @@ export const ListingImportDialog = ({
   initialUrl,
   onExtracted,
 }: ListingImportDialogProps) => {
+  const { t, i18n } = useTranslation();
   const [maxProfileImportFileSizeMb] = usePageStoreShallow((state) => [
     state.maxProfileImportFileSizeMb,
   ]);
+  const maxFileSizeLabel = new Intl.NumberFormat(i18n.language).format(
+    maxProfileImportFileSizeMb,
+  );
 
   const [modelSlot, setModelSlot] = useState<AiSlot>("Heavy");
   const [url, setUrl] = useState<string>(initialUrl ?? "");
@@ -102,7 +124,10 @@ export const ListingImportDialog = ({
         const oversized = incomingList.find((f) => f.size > maxBytes);
         if (oversized) {
           setError(
-            `File '${oversized.name}' exceeds the configured ${maxProfileImportFileSizeMb} MB limit.`,
+            t("cv.import.fileTooLarge", {
+              name: oversized.name,
+              max: maxFileSizeLabel,
+            }),
           );
           return;
         }
@@ -134,7 +159,7 @@ export const ListingImportDialog = ({
         return next;
       });
     },
-    [maxProfileImportFileSizeMb],
+    [maxProfileImportFileSizeMb, maxFileSizeLabel, t],
   );
 
   // Support Ctrl+V / Cmd+V pasting screenshots directly while the dialog is open
@@ -237,8 +262,7 @@ export const ListingImportDialog = ({
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: ProblemDetails } })?.response?.data
-          ?.detail ??
-        `${modelSlot} model failed to extract the job listing.`;
+          ?.detail ?? t("cv.import.extractFailed", { model: modelSlot });
       setError(detail);
     } finally {
       setExtracting(false);
@@ -277,11 +301,10 @@ export const ListingImportDialog = ({
             <AutoAwesomeIcon color="secondary" />
             <Box>
               <Typography variant="h6" sx={{ lineHeight: 1.2 }}>
-                Import / Scaffold Job Listing
+                {t("cv.import.title")}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Auto-fill application details from a job URL, screenshot(s), or
-                pasted text
+                {t("cv.import.subtitle")}
               </Typography>
             </Box>
           </Stack>
@@ -308,10 +331,10 @@ export const ListingImportDialog = ({
           >
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                AI Extraction Model
+                {t("cv.import.model.title")}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Choose a vision-capable model when uploading job screenshots.
+                {t("cv.import.model.hint")}
               </Typography>
             </Box>
             <ToggleButtonGroup
@@ -328,21 +351,21 @@ export const ListingImportDialog = ({
                 sx={{ textTransform: "none", px: 1.5 }}
               >
                 <PsychologyIcon fontSize="small" sx={{ mr: 0.75 }} />
-                Heavy Model
+                {t("cv.import.model.heavy")}
               </ToggleButton>
               <ToggleButton
                 value="Workhorse"
                 sx={{ textTransform: "none", px: 1.5 }}
               >
                 <BoltIcon fontSize="small" sx={{ mr: 0.75 }} />
-                Workhorse
+                {t("cv.import.model.workhorse")}
               </ToggleButton>
             </ToggleButtonGroup>
           </Stack>
 
           {/* URL Input */}
           <TextField
-            label="Job Posting URL"
+            label={t("cv.import.urlLabel")}
             size="small"
             fullWidth
             disabled={extracting}
@@ -358,7 +381,7 @@ export const ListingImportDialog = ({
                 ),
               },
             }}
-            helperText="Supports standard HTML and JS-rendered job boards. If a listing is behind a login wall (e.g. LinkedIn), drop or paste a screenshot below."
+            helperText={t("cv.import.urlHelper")}
           />
 
           {/* Screenshot / File Dropzone */}
@@ -413,7 +436,7 @@ export const ListingImportDialog = ({
                   disabled={extracting}
                   sx={{ textTransform: "none" }}
                 >
-                  Upload Screenshots / Files
+                  {t("cv.import.upload")}
                   <input
                     hidden
                     type="file"
@@ -430,7 +453,7 @@ export const ListingImportDialog = ({
                 <Chip
                   size="small"
                   icon={<ContentPasteIcon fontSize="small" />}
-                  label="Or press Ctrl+V / ⌘V to paste"
+                  label={t("cv.import.pasteHint")}
                   variant="outlined"
                   sx={(theme) => ({
                     borderColor: alpha(theme.palette.text.secondary, 0.3),
@@ -440,11 +463,11 @@ export const ListingImportDialog = ({
               </Stack>
 
               <Typography variant="caption" color="text.secondary" align="center">
-                Drop PNG, JPG, WEBP, GIF screenshots (multiple parts supported)
-                or PDF / TXT / ZIP files
                 {maxProfileImportFileSizeMb > 0
-                  ? ` · up to ${maxProfileImportFileSizeMb} MB per file`
-                  : ""}
+                  ? t("cv.import.dropzone.hintWithLimit", {
+                      max: maxFileSizeLabel,
+                    })
+                  : t("cv.import.dropzone.hint")}
               </Typography>
 
               {attachments.length > 0 && (
@@ -498,7 +521,7 @@ export const ListingImportDialog = ({
                             {formatBytes(att.file.size)}
                           </Typography>
                         </Box>
-                        <Tooltip title="Remove">
+                        <Tooltip title={t("common.actions.remove")}>
                           <IconButton
                             size="small"
                             disabled={extracting}
@@ -539,7 +562,7 @@ export const ListingImportDialog = ({
 
           {/* Optional Pasted Listing Text */}
           <TextField
-            label="Additional / Pasted Listing Text (optional)"
+            label={t("cv.import.rawText")}
             size="small"
             fullWidth
             multiline
@@ -548,7 +571,7 @@ export const ListingImportDialog = ({
             disabled={extracting}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
-            placeholder="Optionally paste raw job description text, recruiter message, or extra context..."
+            placeholder={t("cv.import.rawTextPlaceholder")}
           />
 
           {error && (
@@ -561,7 +584,7 @@ export const ListingImportDialog = ({
 
       <DialogActions sx={{ px: 2.5, py: 1.5 }}>
         <Button onClick={resetAndClose} disabled={extracting}>
-          Cancel
+          {t("common.actions.cancel")}
         </Button>
         <Button
           variant="contained"
@@ -577,8 +600,8 @@ export const ListingImportDialog = ({
           }
         >
           {extracting
-            ? `Extracting with ${modelSlot} Model...`
-            : `Extract & Fill Form (${modelSlot})`}
+            ? t("cv.import.extracting", { model: modelSlot })
+            : t("cv.import.extract", { model: modelSlot })}
         </Button>
       </DialogActions>
     </Dialog>

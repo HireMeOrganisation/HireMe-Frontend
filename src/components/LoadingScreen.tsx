@@ -1,5 +1,6 @@
 import { Backdrop, LinearProgress, Stack } from "@mui/material";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 function GradientLinearProgress({
   visible = true,
@@ -8,9 +9,10 @@ function GradientLinearProgress({
   visible?: boolean;
   decorative?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <LinearProgress
-      aria-label={decorative ? undefined : "Loading…"}
+      aria-label={decorative ? undefined : t("common.loading")}
       aria-hidden={decorative || undefined}
       sx={{
         bgcolor: "rgba(0, 0, 0, 0.1)",

@@ -29,6 +29,7 @@ import {
 } from "../api";
 import useUserStoreShallow from "../stores/userState.ts";
 import usePageStoreShallow from "../stores/pageState.ts";
+import { useTranslation } from "react-i18next";
 
 type LoginErrors = Partial<Record<"email" | "password" | "form", string>>;
 type RegisterErrors = Partial<
@@ -48,6 +49,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const Login = () => {
   const { mode } = useColorScheme();
+  const { t } = useTranslation();
 
   const [
     enablePasswordReset,
@@ -61,7 +63,7 @@ export const Login = () => {
     state.enableUserRegistration,
   ]);
 
-  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "";
   const turnstileRef = useRef<TurnstileInstance | null>(null);
   const { login } = useUserStoreShallow((state) => ({
     login: state.login,
@@ -99,13 +101,13 @@ export const Login = () => {
     const identifier = loginData.email.trim();
 
     if (!identifier) {
-      errors.email = "Email or username is required";
+      errors.email = t("common.validation.identifierRequired");
     } else if (identifier.includes("@") && !EMAIL_REGEX.test(identifier)) {
-      errors.email = "Enter a valid email address";
+      errors.email = t("common.validation.emailInvalid");
     }
 
     if (!loginData.password) {
-      errors.password = "Password is required";
+      errors.password = t("common.validation.passwordRequired");
     }
 
     setLoginErrors(errors);
@@ -118,19 +120,19 @@ export const Login = () => {
     const email = registerData.email.trim();
 
     if (username.length < 3) {
-      errors.username = "Username must be at least 3 characters";
+      errors.username = t("common.validation.usernameMin");
     }
     if (!EMAIL_REGEX.test(email)) {
-      errors.email = "Enter a valid email address";
+      errors.email = t("common.validation.emailInvalid");
     }
     if (registerData.password.length < 8) {
-      errors.password = "Password must be at least 8 characters";
+      errors.password = t("common.validation.passwordMin");
     }
     if (registerData.confirmPassword !== registerData.password) {
-      errors.confirmPassword = "Passwords do not match";
+      errors.confirmPassword = t("common.validation.passwordMismatch");
     }
     if (enableTurnstile && !turnstileToken) {
-      errors.turnstile = "Please complete the verification challenge";
+      errors.turnstile = t("common.validation.turnstileRequired");
     }
 
     setRegisterErrors(errors);
@@ -152,7 +154,7 @@ export const Login = () => {
       });
 
       if (error) {
-        setLoginErrors({ form: "Invalid email/username or password" });
+        setLoginErrors({ form: t("auth.login.invalidCredentials") });
         return;
       }
 
@@ -182,7 +184,7 @@ export const Login = () => {
         const errorMessage =
           typeof error === "string"
             ? error
-            : error.detail || error.title || "Registration failed";
+            : error.detail || error.title || t("auth.login.registrationFailed");
         setRegisterErrors({ form: errorMessage });
         if (enableTurnstile) {
           turnstileRef.current?.reset(); // Turnstile tokens are single-use
@@ -205,12 +207,12 @@ export const Login = () => {
     const identifier = emailOrUsernameForReset.trim();
 
     if (!identifier) {
-      errors.email = "Email or username is required";
+      errors.email = t("common.validation.identifierRequired");
     } else if (identifier.includes("@") && !EMAIL_REGEX.test(identifier)) {
-      errors.email = "Enter a valid email address";
+      errors.email = t("common.validation.emailInvalid");
     }
     if (enableTurnstile && !resetTurnstileToken) {
-      errors.turnstile = "Please complete the verification challenge";
+      errors.turnstile = t("common.validation.turnstileRequired");
     }
 
     setResetErrors(errors);
@@ -229,17 +231,12 @@ export const Login = () => {
         const errorMessage =
           typeof error === "string"
             ? error
-            : error.detail ||
-              error.title ||
-              "Unable to send password reset email";
+            : error.detail || error.title || t("auth.resetDialog.unableToSend");
         setResetErrors({ form: errorMessage });
         return;
       }
 
-      setResetSuccess(
-        data?.message ??
-          "If an account with the provided email exists, a password reset email will be sent shortly.",
-      );
+      setResetSuccess(data?.message ?? t("auth.resetDialog.sentFallback"));
     } finally {
       setResetLoading(false);
       if (enableTurnstile) {
@@ -287,7 +284,7 @@ export const Login = () => {
                   component="h4"
                   sx={{ textAlign: "center" }}
                 >
-                  Sign In
+                  {t("auth.login.title")}
                 </Typography>
 
                 {loginErrors.form && (
@@ -296,7 +293,7 @@ export const Login = () => {
 
                 <FormControl error={Boolean(loginErrors.email)}>
                   <InputLabel htmlFor="login-identifier">
-                    Email or Username
+                    {t("auth.login.identifierLabel")}
                   </InputLabel>
                   <Input
                     id="login-identifier"
@@ -308,12 +305,14 @@ export const Login = () => {
                     aria-describedby="login-identifier-helper-text"
                   />
                   <FormHelperText id="login-identifier-helper-text">
-                    {loginErrors.email ?? "Enter your email or username"}
+                    {loginErrors.email ?? t("auth.login.identifierHelper")}
                   </FormHelperText>
                 </FormControl>
 
                 <FormControl error={Boolean(loginErrors.password)}>
-                  <InputLabel htmlFor="password">Password</InputLabel>
+                  <InputLabel htmlFor="password">
+                    {t("auth.login.passwordLabel")}
+                  </InputLabel>
                   <Input
                     id="password"
                     type="password"
@@ -325,7 +324,7 @@ export const Login = () => {
                     aria-describedby="password-helper-text"
                   />
                   <FormHelperText id="password-helper-text">
-                    {loginErrors.password ?? "Enter your password"}
+                    {loginErrors.password ?? t("auth.login.passwordHelper")}
                   </FormHelperText>
                 </FormControl>
 
@@ -346,7 +345,7 @@ export const Login = () => {
                   }
                   label={
                     <Typography variant="body2">
-                      Remember me for 2 weeks
+                      {t("auth.login.rememberMe")}
                     </Typography>
                   }
                 />
@@ -355,7 +354,7 @@ export const Login = () => {
                   sx={{ textAlign: "center" }}
                   hidden={!enablePasswordReset}
                 >
-                  Forgot your password?{" "}
+                  {t("auth.login.forgotPassword")}{" "}
                   <a
                     href="#"
                     onClick={(e) => {
@@ -363,7 +362,7 @@ export const Login = () => {
                       setShowForgotPasswordDialog(true);
                     }}
                   >
-                    Reset it here
+                    {t("auth.login.resetHere")}
                   </a>
                 </Typography>
                 <Typography
@@ -371,8 +370,8 @@ export const Login = () => {
                   sx={{ textAlign: "center" }}
                   hidden={!enablePasswordReset}
                 >
-                  Already got the reset token?{" "}
-                  <a href="/reset-password">Go here</a>
+                  {t("auth.login.haveToken")}{" "}
+                  <a href="/reset-password">{t("auth.login.goHere")}</a>
                 </Typography>
                 <Divider />
                 <Button
@@ -381,7 +380,9 @@ export const Login = () => {
                   color="primary"
                   disabled={loginLoading}
                 >
-                  {loginLoading ? "Signing in..." : "Login"}
+                  {loginLoading
+                    ? t("auth.login.submitting")
+                    : t("auth.login.submit")}
                 </Button>
               </Stack>
             </Grid>
@@ -407,7 +408,7 @@ export const Login = () => {
                   component="h4"
                   sx={{ textAlign: "center" }}
                 >
-                  Register
+                  {t("auth.login.registerTitle")}
                 </Typography>
 
                 {registerErrors.form && (
@@ -415,7 +416,9 @@ export const Login = () => {
                 )}
 
                 <FormControl error={Boolean(registerErrors.username)}>
-                  <InputLabel htmlFor="new-username">Username</InputLabel>
+                  <InputLabel htmlFor="new-username">
+                    {t("auth.login.usernameLabel")}
+                  </InputLabel>
                   <Input
                     id="new-username"
                     value={registerData.username}
@@ -429,12 +432,14 @@ export const Login = () => {
                     aria-describedby="new-username-helper-text"
                   />
                   <FormHelperText id="new-username-helper-text">
-                    {registerErrors.username ?? "Enter your desired username"}
+                    {registerErrors.username ?? t("auth.login.usernameHelper")}
                   </FormHelperText>
                 </FormControl>
 
                 <FormControl error={Boolean(registerErrors.email)}>
-                  <InputLabel htmlFor="new-email">Email</InputLabel>
+                  <InputLabel htmlFor="new-email">
+                    {t("auth.login.emailLabel")}
+                  </InputLabel>
                   <Input
                     id="new-email"
                     type="email"
@@ -446,12 +451,14 @@ export const Login = () => {
                     aria-describedby="new-email-helper-text"
                   />
                   <FormHelperText id="new-email-helper-text">
-                    {registerErrors.email ?? "Enter your email address"}
+                    {registerErrors.email ?? t("auth.login.emailHelper")}
                   </FormHelperText>
                 </FormControl>
 
                 <FormControl error={Boolean(registerErrors.password)}>
-                  <InputLabel htmlFor="new-password">Password</InputLabel>
+                  <InputLabel htmlFor="new-password">
+                    {t("auth.login.passwordLabel")}
+                  </InputLabel>
                   <Input
                     id="new-password"
                     type="password"
@@ -466,13 +473,14 @@ export const Login = () => {
                     aria-describedby="new-password-helper-text"
                   />
                   <FormHelperText id="new-password-helper-text">
-                    {registerErrors.password ?? "Enter your desired password"}
+                    {registerErrors.password ??
+                      t("auth.login.registerPasswordHelper")}
                   </FormHelperText>
                 </FormControl>
 
                 <FormControl error={Boolean(registerErrors.confirmPassword)}>
                   <InputLabel htmlFor="confirm-password">
-                    Confirm Password
+                    {t("auth.login.confirmPasswordLabel")}
                   </InputLabel>
                   <Input
                     id="confirm-password"
@@ -491,7 +499,8 @@ export const Login = () => {
                     aria-describedby="confirm-password-helper-text"
                   />
                   <FormHelperText id="confirm-password-helper-text">
-                    {registerErrors.confirmPassword ?? "Confirm your password"}
+                    {registerErrors.confirmPassword ??
+                      t("auth.login.confirmPasswordHelper")}
                   </FormHelperText>
                 </FormControl>
 
@@ -518,7 +527,7 @@ export const Login = () => {
                       setTurnstileToken("");
                       setRegisterErrors((p) => ({
                         ...p,
-                        turnstile: "Verification failed, please try again",
+                        turnstile: t("auth.login.turnstileFailed"),
                       }));
                     }}
                   />
@@ -534,7 +543,9 @@ export const Login = () => {
                   color="primary"
                   disabled={registerLoading}
                 >
-                  {registerLoading ? "Submitting..." : "Submit"}
+                  {registerLoading
+                    ? t("auth.login.registerSubmitting")
+                    : t("auth.login.registerSubmit")}
                 </Button>
               </Stack>
             </Grid>
@@ -548,7 +559,9 @@ export const Login = () => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle sx={{ textAlign: "center" }}>Password Reset</DialogTitle>
+        <DialogTitle sx={{ textAlign: "center" }}>
+          {t("auth.resetDialog.title")}
+        </DialogTitle>
         <DialogContent>
           <Stack
             component="form"
@@ -567,7 +580,7 @@ export const Login = () => {
               <>
                 <FormControl error={Boolean(resetErrors.email)}>
                   <InputLabel htmlFor="reset-email-username">
-                    Email or Username
+                    {t("auth.resetDialog.identifierLabel")}
                   </InputLabel>
                   <Input
                     id="reset-email-username"
@@ -584,7 +597,7 @@ export const Login = () => {
                   />
                   <FormHelperText id="reset-email-username-helper-text">
                     {resetErrors.email ??
-                      "Enter your email or username to receive a password reset email"}
+                      t("auth.resetDialog.identifierHelper")}
                   </FormHelperText>
                 </FormControl>
 
@@ -611,7 +624,7 @@ export const Login = () => {
                       setResetTurnstileToken("");
                       setResetErrors((p) => ({
                         ...p,
-                        turnstile: "Verification failed, please try again",
+                        turnstile: t("auth.login.turnstileFailed"),
                       }));
                     }}
                   />
@@ -629,7 +642,9 @@ export const Login = () => {
             color="error"
             variant="contained"
           >
-            {resetSuccess ? "Close" : "Cancel"}
+            {resetSuccess
+              ? t("common.actions.close")
+              : t("common.actions.cancel")}
           </Button>
           {!resetSuccess && (
             <Button
@@ -639,7 +654,9 @@ export const Login = () => {
               color="primary"
               disabled={resetLoading}
             >
-              {resetLoading ? "Sending..." : "Send Reset Link"}
+              {resetLoading
+                ? t("auth.resetDialog.sending")
+                : t("auth.resetDialog.send")}
             </Button>
           )}
         </DialogActions>

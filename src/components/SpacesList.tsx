@@ -31,6 +31,7 @@ import SecurityIcon from "@mui/icons-material/Security";
 import StorageIcon from "@mui/icons-material/Storage";
 import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import {
   deleteSpacesBySpaceId,
@@ -49,21 +50,29 @@ interface SpacesListProps {
 
 const getRoleChipProps = (
   role?: SpaceAccessLevel,
-): { label: string; color: "primary" | "secondary" | "info" | "default" } => {
+): {
+  labelKey:
+    | "common.roles.owner"
+    | "common.roles.mod"
+    | "spaces.list.roles.opAccess"
+    | "spaces.list.roles.member";
+  color: "primary" | "secondary" | "info" | "default";
+} => {
   switch (role) {
     case "Owner":
-      return { label: "Owner", color: "primary" };
+      return { labelKey: "common.roles.owner", color: "primary" };
     case "Op":
-      return { label: "Op Access", color: "secondary" };
+      return { labelKey: "spaces.list.roles.opAccess", color: "secondary" };
     case "Mod":
-      return { label: "Mod", color: "info" };
+      return { labelKey: "common.roles.mod", color: "info" };
     default:
-      return { label: "Member", color: "default" };
+      return { labelKey: "spaces.list.roles.member", color: "default" };
   }
 };
 
 export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
 
   const [spaces, setSpaces] = useState<SpaceSummaryDto[]>([]);
   const [search, setSearch] = useState<string>("");
@@ -89,7 +98,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
     if (error || !data) {
       setFeedback({
         severity: "error",
-        message: "Failed to load spaces.",
+        message: t("spaces.list.loadError"),
       });
       setLoading(false);
       return;
@@ -109,7 +118,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
       if (error || !data) {
         setFeedback({
           severity: "error",
-          message: "Failed to load spaces.",
+          message: i18n.t("spaces.list.loadError"),
         });
       } else {
         setSpaces(data);
@@ -119,7 +128,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [mode, i18n]);
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget?.id) return;
@@ -131,7 +140,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
       });
       if (error) {
         const detail =
-          (error as ProblemDetails)?.detail ?? "Failed to delete space.";
+          (error as ProblemDetails)?.detail ?? t("spaces.list.deleteError");
         setFeedback({ severity: "error", message: detail });
         return;
       }
@@ -142,7 +151,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
       setDeleteTarget(null);
       setFeedback({
         severity: "success",
-        message: `Space "${removedName}" deleted.`,
+        message: t("spaces.list.deleted", { name: removedName ?? "" }),
       });
     } finally {
       setDeleting(false);
@@ -174,14 +183,14 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
             disabled={loading}
             onClick={() => void fetchSpaces(search)}
           >
-            Refresh
+            {t("common.actions.refresh")}
           </Button>
           <Button
             variant="contained"
             startIcon={<AddCircleIcon />}
             onClick={() => navigate("/dashboard/spaces/new")}
           >
-            Create Space
+            {t("spaces.list.createSpace")}
           </Button>
         </Stack>
       </Stack>
@@ -198,7 +207,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
         <TextField
           size="small"
           fullWidth
-          placeholder="Search by space name, person name, contact email, or owner..."
+          placeholder={t("spaces.list.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -212,7 +221,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
           }}
         />
         <Button type="submit" variant="outlined">
-          Search
+          {t("common.actions.search")}
         </Button>
       </Stack>
 
@@ -226,12 +235,14 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Space / Profile</TableCell>
-              <TableCell>Contact Email</TableCell>
-              <TableCell>Owner</TableCell>
-              <TableCell>Access</TableCell>
-              <TableCell>Updated</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell>{t("spaces.list.columns.spaceProfile")}</TableCell>
+              <TableCell>{t("spaces.list.columns.contactEmail")}</TableCell>
+              <TableCell>{t("common.roles.owner")}</TableCell>
+              <TableCell>{t("spaces.list.columns.access")}</TableCell>
+              <TableCell>{t("spaces.list.columns.updated")}</TableCell>
+              <TableCell align="right">
+                {t("spaces.list.columns.actions")}
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -249,8 +260,8 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                   <Stack spacing={1.25} sx={{ alignItems: "center" }}>
                     <Typography variant="body1" color="text.secondary">
                       {mode === "my"
-                        ? "You don't have any spaces yet."
-                        : "No spaces found matching your query."}
+                        ? t("spaces.list.empty.mine")
+                        : t("spaces.list.empty.search")}
                     </Typography>
                     {mode === "my" && (
                       <Button
@@ -259,7 +270,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                         startIcon={<AddCircleIcon />}
                         onClick={() => navigate("/dashboard/spaces/new")}
                       >
-                        Create New Space
+                        {t("dashboard.createNewSpace")}
                       </Button>
                     )}
                   </Stack>
@@ -303,8 +314,9 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                           {space.ownerUsername}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {space.modCount ?? 0} mod
-                          {(space.modCount ?? 0) === 1 ? "" : "s"}
+                          {t("spaces.list.modsCount", {
+                            count: space.modCount ?? 0,
+                          })}
                         </Typography>
                       </Stack>
                     </TableCell>
@@ -313,14 +325,16 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                       <Chip
                         size="small"
                         color={roleChip.color}
-                        label={roleChip.label}
+                        label={t(roleChip.labelKey)}
                       />
                     </TableCell>
 
                     <TableCell>
                       <Typography variant="caption" color="text.secondary">
                         {space.updatedAt
-                          ? new Date(space.updatedAt).toLocaleDateString()
+                          ? new Intl.DateTimeFormat(i18n.language).format(
+                              new Date(space.updatedAt),
+                            )
                           : "—"}
                       </Typography>
                     </TableCell>
@@ -337,7 +351,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                           alignItems: "center",
                         }}
                       >
-                        <Tooltip title="CV Tracker">
+                        <Tooltip title={t("dashboard.cvTracker")}>
                           <IconButton
                             size="small"
                             color="primary"
@@ -350,7 +364,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                             <WorkHistoryIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Profile Data">
+                        <Tooltip title={t("spaces.list.tooltips.profileData")}>
                           <IconButton
                             size="small"
                             onClick={() =>
@@ -360,7 +374,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                             <StorageIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Mailbox">
+                        <Tooltip title={t("dashboard.mailbox")}>
                           <IconButton
                             size="small"
                             onClick={() =>
@@ -370,7 +384,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                             <MailIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Space Access">
+                        <Tooltip title={t("spaces.list.tooltips.spaceAccess")}>
                           <IconButton
                             size="small"
                             onClick={() =>
@@ -381,7 +395,9 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
                           </IconButton>
                         </Tooltip>
                         {space.canDelete && (
-                          <Tooltip title="Delete Space">
+                          <Tooltip
+                            title={t("spaces.list.tooltips.deleteSpace")}
+                          >
                             <IconButton
                               size="small"
                               color="error"
@@ -406,18 +422,23 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Delete Space — {deleteTarget?.name}</DialogTitle>
+        <DialogTitle>
+          {t("spaces.list.deleteDialog.title", {
+            name: deleteTarget?.name ?? "",
+          })}
+        </DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            Are you sure you want to permanently delete{" "}
-            <strong>{deleteTarget?.name}</strong>? All profile data, tracked
-            applications, generated CVs, and mailbox messages in this space will
-            be removed.
+            <Trans
+              i18nKey="spaces.list.deleteDialog.body"
+              values={{ name: deleteTarget?.name ?? "" }}
+              components={{ strong: <strong /> }}
+            />
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -425,7 +446,7 @@ export const SpacesList = ({ mode, title, subtitle }: SpacesListProps) => {
             onClick={handleConfirmDelete}
             disabled={deleting}
           >
-            Delete Space
+            {t("spaces.list.deleteDialog.confirm")}
           </Button>
         </DialogActions>
       </Dialog>

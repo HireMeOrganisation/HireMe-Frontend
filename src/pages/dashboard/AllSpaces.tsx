@@ -1,11 +1,14 @@
+import { useTranslation } from "react-i18next";
 import SpacesList from "../../components/SpacesList.tsx";
 
 export const AllSpaces = () => {
+  const { t } = useTranslation();
+
   return (
     <SpacesList
       mode="all"
-      title="All Spaces"
-      subtitle="Operator view of every space across the entire application."
+      title={t("dashboard.allSpaces")}
+      subtitle={t("spaces.allSpaces.subtitle")}
     />
   );
 };

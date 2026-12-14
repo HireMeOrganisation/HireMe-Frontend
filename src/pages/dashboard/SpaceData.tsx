@@ -44,6 +44,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import WorkIcon from "@mui/icons-material/Work";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
+import { Trans, useTranslation } from "react-i18next";
 import {
   deleteSpacesBySpaceIdPhoto,
   getSpacesBySpaceId,
@@ -105,8 +106,16 @@ const hydrateProfile = (raw?: SpaceProfileData | null): SpaceProfileData => {
   };
 };
 
+const ROLE_KEYS = {
+  Mod: "common.roles.mod",
+  Owner: "common.roles.owner",
+  Op: "common.roles.op",
+  None: "common.actions.none",
+} as const;
+
 export const SpaceData = () => {
   const { spaceId } = useParams();
+  const { t, i18n } = useTranslation();
   const [setCurrentSpace] = useSpaceStoreShallow((state) => [
     state.setCurrentSpace,
   ]);
@@ -161,7 +170,8 @@ export const SpaceData = () => {
 
       if (error || !data) {
         setLoadError(
-          (error as ProblemDetails)?.detail ?? "Failed to load space data.",
+          (error as ProblemDetails)?.detail ??
+            i18n.t("profile.feedback.loadError"),
         );
         setLoading(false);
         return;
@@ -207,7 +217,7 @@ export const SpaceData = () => {
         photoUrlRef.current = null;
       }
     };
-  }, [spaceId, setCurrentSpace]);
+  }, [spaceId, setCurrentSpace, i18n]);
 
   const handleUploadPhoto = async (file: File) => {
     if (!spaceId) return;
@@ -216,7 +226,9 @@ export const SpaceData = () => {
       if (file.size > maxBytes) {
         setFeedback({
           severity: "error",
-          message: `Photo exceeds the configured ${maxProfileImportFileSizeMb} MB limit.`,
+          message: t("profile.feedback.photoTooLarge", {
+            max: maxProfileImportFileSizeMb,
+          }),
         });
         return;
       }
@@ -242,12 +254,12 @@ export const SpaceData = () => {
       });
       setFeedback({
         severity: "success",
-        message: "CV portrait photo uploaded.",
+        message: t("profile.feedback.photoUploaded"),
       });
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: ProblemDetails } })?.response?.data
-          ?.detail ?? "Failed to upload CV photo.";
+          ?.detail ?? t("profile.feedback.photoUploadFailed");
       setFeedback({ severity: "error", message: detail });
     } finally {
       setUploadingPhoto(false);
@@ -264,7 +276,8 @@ export const SpaceData = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to remove CV photo.",
+            (error as ProblemDetails)?.detail ??
+            t("profile.feedback.photoRemoveFailed"),
         });
         return;
       }
@@ -281,7 +294,7 @@ export const SpaceData = () => {
       });
       setFeedback({
         severity: "success",
-        message: "CV portrait photo removed.",
+        message: t("profile.feedback.photoRemoved"),
       });
     } finally {
       setDeletingPhoto(false);
@@ -309,7 +322,7 @@ export const SpaceData = () => {
         setFeedback({
           severity: "error",
           message:
-            (error as ProblemDetails)?.detail ?? "Failed to save space data.",
+            (error as ProblemDetails)?.detail ?? t("profile.feedback.saveError"),
         });
         return;
       }
@@ -318,7 +331,7 @@ export const SpaceData = () => {
       setCurrentSpace(data);
       setFeedback({
         severity: "success",
-        message: "Space profile data saved.",
+        message: t("profile.feedback.saved"),
       });
     } finally {
       setSaving(false);
@@ -333,7 +346,10 @@ export const SpaceData = () => {
       const oversized = incoming.find((f) => f.size > maxBytes);
       if (oversized) {
         setAssistError(
-          `File '${oversized.name}' exceeds the configured ${maxProfileImportFileSizeMb} MB limit.`,
+          t("profile.feedback.fileTooLarge", {
+            name: oversized.name,
+            max: maxProfileImportFileSizeMb,
+          }),
         );
         return;
       }
@@ -359,9 +375,19 @@ export const SpaceData = () => {
   };
 
   const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024) {
+      return t("profile.fileSize.bytes", { value: bytes });
+    }
+    const formatter = new Intl.NumberFormat(i18n.language, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    if (bytes < 1024 * 1024) {
+      return t("common.units.kb", { value: formatter.format(bytes / 1024) });
+    }
+    return t("common.units.mb", {
+      value: formatter.format(bytes / (1024 * 1024)),
+    });
   };
 
   const handleRunAiAssist = async () => {
@@ -404,14 +430,21 @@ export const SpaceData = () => {
         severity: "success",
         message:
           importedCount > 0
-            ? `Profile populated from ${importedCount} uploaded file(s) using the ${assistModelSlot} model. Review the tabs and click 'Save Profile Data' to persist.`
-            : `Profile populated using the ${assistModelSlot} model. Review the tabs and click 'Save Profile Data' to persist.`,
+            ? t("profile.feedback.aiSuccessWithFiles", {
+                count: importedCount,
+                model: assistModelSlot,
+                save: t("profile.actions.saveProfileData"),
+              })
+            : t("profile.feedback.aiSuccess", {
+                model: assistModelSlot,
+                save: t("profile.actions.saveProfileData"),
+              }),
       });
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: ProblemDetails } })?.response?.data
           ?.detail ??
-        `${assistModelSlot} model failed to parse uploaded files/text.`;
+        t("profile.feedback.parseError", { model: assistModelSlot });
       setAssistError(detail);
     } finally {
       setRunningAssist(false);
@@ -652,13 +685,17 @@ export const SpaceData = () => {
         sx={{ py: 6, justifyContent: "center", alignItems: "center" }}
       >
         <CircularProgress size={24} />
-        <Typography color="text.secondary">Loading space profile...</Typography>
+        <Typography color="text.secondary">{t("profile.loading")}</Typography>
       </Stack>
     );
   }
 
   if (loadError || !space) {
-    return <Alert severity="error">{loadError ?? "Space not found."}</Alert>;
+    return (
+      <Alert severity="error">
+        {loadError ?? t("profile.feedback.spaceNotFound")}
+      </Alert>
+    );
   }
 
   return (
@@ -674,7 +711,7 @@ export const SpaceData = () => {
         <Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Typography variant="h4" component="h1">
-              {space.name} — Profile Data
+              {t("profile.header.title", { name: space.name ?? "" })}
             </Typography>
             <Chip
               size="small"
@@ -685,12 +722,15 @@ export const SpaceData = () => {
                     ? "secondary"
                     : "info"
               }
-              label={space.currentUserRole}
+              label={
+                space.currentUserRole
+                  ? t(ROLE_KEYS[space.currentUserRole])
+                  : undefined
+              }
             />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            Master candidate profile used by the Heavy and Workhorse AI models
-            when tailoring CVs.
+            {t("profile.header.subtitle")}
           </Typography>
         </Box>
 
@@ -702,7 +742,7 @@ export const SpaceData = () => {
               startIcon={<ChatIcon />}
               onClick={() => setChatOpen(true)}
             >
-              AI Chat Editor
+              {t("profile.actions.aiChatEditor")}
             </Button>
           )}
           <Button
@@ -714,7 +754,7 @@ export const SpaceData = () => {
               setAssistOpen(true);
             }}
           >
-            AI Import
+            {t("profile.actions.aiImport")}
           </Button>
           <Button
             variant="contained"
@@ -722,7 +762,7 @@ export const SpaceData = () => {
             disabled={saving}
             onClick={() => void handleSave()}
           >
-            Save Profile Data
+            {t("profile.actions.saveProfileData")}
           </Button>
         </Stack>
       </Stack>
@@ -743,27 +783,35 @@ export const SpaceData = () => {
         <Tab
           icon={<PersonIcon fontSize="small" />}
           iconPosition="start"
-          label="Basics & Mailbox"
+          label={t("profile.tabs.basics")}
         />
         <Tab
           icon={<WorkIcon fontSize="small" />}
           iconPosition="start"
-          label={`Experience (${(profile.experience ?? []).length})`}
+          label={t("profile.tabs.experience", {
+            count: (profile.experience ?? []).length,
+          })}
         />
         <Tab
           icon={<SchoolIcon fontSize="small" />}
           iconPosition="start"
-          label={`Education & Certs (${(profile.education ?? []).length + (profile.certifications ?? []).length})`}
+          label={t("profile.tabs.education", {
+            count:
+              (profile.education ?? []).length +
+              (profile.certifications ?? []).length,
+          })}
         />
         <Tab
           icon={<BuildIcon fontSize="small" />}
           iconPosition="start"
-          label={`Skills & Projects (${(profile.skills ?? []).length})`}
+          label={t("profile.tabs.skills", {
+            count: (profile.skills ?? []).length,
+          })}
         />
         <Tab
           icon={<AutoAwesomeIcon fontSize="small" />}
           iconPosition="start"
-          label="AI Style & Notes"
+          label={t("profile.tabs.aiStyle")}
         />
       </Tabs>
 
@@ -774,11 +822,13 @@ export const SpaceData = () => {
             <Card variant="outlined">
               <CardContent>
                 <Stack spacing={2}>
-                  <Typography variant="h6">Space & Mailbox Identity</Typography>
+                  <Typography variant="h6">
+                    {t("profile.basics.identity.title")}
+                  </Typography>
                   <Divider />
 
                   <TextField
-                    label="Space Name"
+                    label={t("profile.basics.identity.spaceName")}
                     required
                     size="small"
                     fullWidth
@@ -786,7 +836,7 @@ export const SpaceData = () => {
                     onChange={(e) => setName(e.target.value)}
                   />
                   <TextField
-                    label="Person's Full Name"
+                    label={t("profile.basics.identity.fullName")}
                     required
                     size="small"
                     fullWidth
@@ -794,7 +844,7 @@ export const SpaceData = () => {
                     onChange={(e) => setFullName(e.target.value)}
                   />
                   <TextField
-                    label="Description"
+                    label={t("profile.basics.identity.description")}
                     size="small"
                     fullWidth
                     multiline
@@ -803,22 +853,22 @@ export const SpaceData = () => {
                     onChange={(e) => setDescription(e.target.value)}
                   />
                   <TextField
-                    label="Contact Email (CV & Forwarding Fallback)"
+                    label={t("profile.basics.identity.contactEmail")}
                     type="email"
                     size="small"
                     fullWidth
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    helperText="Put this email on your CVs. Forward incoming replies to the alias below."
+                    helperText={t("profile.basics.identity.contactEmailHelper")}
                   />
 
                   <TextField
-                    label="Dedicated Mailbox Forwarding Address"
+                    label={t("profile.basics.identity.forwardingAddress")}
                     size="small"
                     fullWidth
                     value={
                       space.forwardingAddress ||
-                      "Configure Email:Address in backend appsettings.json"
+                      t("profile.basics.identity.forwardingFallback")
                     }
                     slotProps={{
                       input: {
@@ -827,7 +877,9 @@ export const SpaceData = () => {
                           <InputAdornment position="end">
                             <Tooltip
                               title={
-                                copiedAlias ? "Copied!" : "Copy forwarding address"
+                                copiedAlias
+                                  ? t("common.actions.copied")
+                                  : t("profile.basics.identity.copyForwarding")
                               }
                             >
                               <IconButton
@@ -842,7 +894,9 @@ export const SpaceData = () => {
                         ) : undefined,
                       },
                     }}
-                    helperText="Set up forwarding in your email provider to this address so employer replies land directly in this space's Mailbox."
+                    helperText={t(
+                      "profile.basics.identity.forwardingHelper",
+                    )}
                   />
                 </Stack>
               </CardContent>
@@ -854,7 +908,7 @@ export const SpaceData = () => {
               <CardContent>
                 <Stack spacing={2}>
                   <Typography variant="h6">
-                    Candidate Contact & Summary
+                    {t("profile.basics.contact.title")}
                   </Typography>
                   <Divider />
 
@@ -873,11 +927,10 @@ export const SpaceData = () => {
                     </Avatar>
                     <Stack spacing={0.75} sx={{ flex: 1 }}>
                       <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                        CV Portrait Photo (optional)
+                        {t("profile.basics.contact.photoTitle")}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        Embedded automatically into generated CVs when enabled
-                        (PNG, JPG, or WEBP).
+                        {t("profile.basics.contact.photoHint")}
                       </Typography>
                       <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 0.75 }}>
                         <Button
@@ -893,7 +946,9 @@ export const SpaceData = () => {
                           }
                           disabled={uploadingPhoto || deletingPhoto}
                         >
-                          {photoUrl ? "Change Photo" : "Upload Photo"}
+                          {photoUrl
+                            ? t("profile.basics.contact.changePhoto")
+                            : t("profile.basics.contact.uploadPhoto")}
                           <input
                             hidden
                             type="file"
@@ -920,7 +975,7 @@ export const SpaceData = () => {
                             disabled={uploadingPhoto || deletingPhoto}
                             onClick={() => void handleDeletePhoto()}
                           >
-                            Remove
+                            {t("common.actions.remove")}
                           </Button>
                         )}
                       </Stack>
@@ -928,23 +983,27 @@ export const SpaceData = () => {
                   </Stack>
 
                   <TextField
-                    label="Professional Headline"
+                    label={t("profile.basics.contact.headline")}
                     size="small"
                     fullWidth
                     value={profile.headline ?? ""}
                     onChange={(e) =>
                       setProfile((p) => ({ ...p, headline: e.target.value }))
                     }
-                    placeholder="Senior Software Engineer"
+                    placeholder={t(
+                      "profile.basics.contact.headlinePlaceholder",
+                    )}
                   />
 
                   <Stack spacing={1}>
                     <Stack direction="row" spacing={1}>
                       <TextField
-                        label="Add Phone Number"
+                        label={t("profile.basics.contact.phoneLabel")}
                         size="small"
                         fullWidth
-                        placeholder="e.g. +48 500 123 456"
+                        placeholder={t(
+                          "profile.basics.contact.phonePlaceholder",
+                        )}
                         value={phoneInput}
                         onChange={(e) => setPhoneInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -960,7 +1019,7 @@ export const SpaceData = () => {
                         onClick={handleAddPhone}
                         sx={{ whiteSpace: "nowrap" }}
                       >
-                        Add
+                        {t("common.actions.add")}
                       </Button>
                     </Stack>
                     {(profile.phones ?? []).length > 0 && (
@@ -983,18 +1042,20 @@ export const SpaceData = () => {
                   </Stack>
 
                   <TextField
-                    label="Location"
+                    label={t("profile.basics.contact.location")}
                     size="small"
                     fullWidth
                     value={profile.location ?? ""}
                     onChange={(e) =>
                       setProfile((p) => ({ ...p, location: e.target.value }))
                     }
-                    placeholder="Warsaw, Poland (Remote)"
+                    placeholder={t(
+                      "profile.basics.contact.locationPlaceholder",
+                    )}
                   />
 
                   <TextField
-                    label="Website / Portfolio"
+                    label={t("profile.basics.contact.website")}
                     size="small"
                     fullWidth
                     value={profile.website ?? ""}
@@ -1006,7 +1067,7 @@ export const SpaceData = () => {
                   <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
-                        label="LinkedIn URL"
+                        label={t("profile.basics.contact.linkedIn")}
                         size="small"
                         fullWidth
                         value={profile.linkedIn ?? ""}
@@ -1017,7 +1078,7 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
-                        label="GitHub URL"
+                        label={t("profile.basics.contact.gitHub")}
                         size="small"
                         fullWidth
                         value={profile.gitHub ?? ""}
@@ -1029,7 +1090,7 @@ export const SpaceData = () => {
                   </Grid>
 
                   <TextField
-                    label="Professional Summary"
+                    label={t("profile.basics.contact.summary")}
                     size="small"
                     fullWidth
                     multiline
@@ -1038,7 +1099,9 @@ export const SpaceData = () => {
                     onChange={(e) =>
                       setProfile((p) => ({ ...p, summary: e.target.value }))
                     }
-                    placeholder="Concise overview of background, strengths, and focus areas..."
+                    placeholder={t(
+                      "profile.basics.contact.summaryPlaceholder",
+                    )}
                   />
                 </Stack>
               </CardContent>
@@ -1054,20 +1117,23 @@ export const SpaceData = () => {
             direction="row"
             sx={{ justifyContent: "space-between", alignItems: "center" }}
           >
-            <Typography variant="h6">Work Experience</Typography>
+            <Typography variant="h6">
+              {t("profile.experience.title")}
+            </Typography>
             <Button
               variant="outlined"
               startIcon={<AddIcon />}
               onClick={addExperience}
             >
-              Add Position
+              {t("profile.experience.add")}
             </Button>
           </Stack>
 
           {(profile.experience ?? []).length === 0 && (
             <Alert severity="info">
-              No work experience added yet. Click &ldquo;Add Position&rdquo; to
-              build your career history.
+              {t("profile.experience.empty", {
+                add: t("profile.experience.add"),
+              })}
             </Alert>
           )}
 
@@ -1084,8 +1150,16 @@ export const SpaceData = () => {
                   >
                     <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                       {exp.role || exp.company
-                        ? `${exp.role || "Role"} @ ${exp.company || "Company"}`
-                        : `Position #${idx + 1}`}
+                        ? t("profile.experience.itemTitle", {
+                            role:
+                              exp.role || t("profile.experience.roleFallback"),
+                            company:
+                              exp.company ||
+                              t("profile.experience.companyFallback"),
+                          })
+                        : t("profile.experience.positionItem", {
+                            index: idx + 1,
+                          })}
                     </Typography>
                     <IconButton
                       size="small"
@@ -1099,7 +1173,7 @@ export const SpaceData = () => {
                   <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Company"
+                        label={t("profile.experience.fields.company")}
                         size="small"
                         fullWidth
                         value={exp.company ?? ""}
@@ -1110,7 +1184,7 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Job Title / Role"
+                        label={t("profile.experience.fields.role")}
                         size="small"
                         fullWidth
                         value={exp.role ?? ""}
@@ -1121,7 +1195,7 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Location"
+                        label={t("profile.experience.fields.location")}
                         size="small"
                         fullWidth
                         value={exp.location ?? ""}
@@ -1132,10 +1206,12 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Start Date"
+                        label={t("profile.experience.fields.startDate")}
                         size="small"
                         fullWidth
-                        placeholder="e.g. 2023-01"
+                        placeholder={t(
+                          "profile.experience.fields.startPlaceholder",
+                        )}
                         value={exp.startDate ?? ""}
                         onChange={(e) =>
                           updateExperience(idx, { startDate: e.target.value })
@@ -1144,12 +1220,20 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="End Date"
+                        label={t("profile.experience.fields.endDate")}
                         size="small"
                         fullWidth
                         disabled={Boolean(exp.isCurrent)}
-                        placeholder={exp.isCurrent ? "Present" : "e.g. 2025-06"}
-                        value={exp.isCurrent ? "Present" : (exp.endDate ?? "")}
+                        placeholder={
+                          exp.isCurrent
+                            ? t("profile.experience.fields.present")
+                            : t("profile.experience.fields.endPlaceholder")
+                        }
+                        value={
+                          exp.isCurrent
+                            ? t("profile.experience.fields.present")
+                            : (exp.endDate ?? "")
+                        }
                         onChange={(e) =>
                           updateExperience(idx, { endDate: e.target.value })
                         }
@@ -1168,13 +1252,13 @@ export const SpaceData = () => {
                             }
                           />
                         }
-                        label="Current role"
+                        label={t("profile.experience.fields.currentRole")}
                       />
                     </Grid>
                   </Grid>
 
                   <TextField
-                    label="Role Overview"
+                    label={t("profile.experience.fields.overview")}
                     size="small"
                     fullWidth
                     multiline
@@ -1186,7 +1270,7 @@ export const SpaceData = () => {
                   />
 
                   <TextField
-                    label="Key Achievements / Bullets (one per line)"
+                    label={t("profile.experience.fields.highlights")}
                     size="small"
                     fullWidth
                     multiline
@@ -1197,7 +1281,9 @@ export const SpaceData = () => {
                         highlights: e.target.value.split("\n"),
                       })
                     }
-                    placeholder="Reduced API p99 latency by 45% by introducing Redis caching..."
+                    placeholder={t(
+                      "profile.experience.fields.highlightsPlaceholder",
+                    )}
                   />
                 </Stack>
               </CardContent>
@@ -1214,13 +1300,15 @@ export const SpaceData = () => {
               direction="row"
               sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
-              <Typography variant="h6">Education</Typography>
+              <Typography variant="h6">
+                {t("profile.education.title")}
+              </Typography>
               <Button
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={addEducation}
               >
-                Add Education
+                {t("profile.education.add")}
               </Button>
             </Stack>
 
@@ -1236,7 +1324,8 @@ export const SpaceData = () => {
                       }}
                     >
                       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                        {edu.institution || `Education #${idx + 1}`}
+                        {edu.institution ||
+                          t("profile.education.item", { index: idx + 1 })}
                       </Typography>
                       <IconButton
                         size="small"
@@ -1249,7 +1338,7 @@ export const SpaceData = () => {
                     <Grid container spacing={1.5}>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="Institution"
+                          label={t("profile.education.fields.institution")}
                           size="small"
                           fullWidth
                           value={edu.institution ?? ""}
@@ -1262,10 +1351,12 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="Degree"
+                          label={t("profile.education.fields.degree")}
                           size="small"
                           fullWidth
-                          placeholder="B.Sc. / M.Sc."
+                          placeholder={t(
+                            "profile.education.fields.degreePlaceholder",
+                          )}
                           value={edu.degree ?? ""}
                           onChange={(e) =>
                             updateEducation(idx, { degree: e.target.value })
@@ -1274,7 +1365,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="Field of Study"
+                          label={t("profile.education.fields.fieldOfStudy")}
                           size="small"
                           fullWidth
                           value={edu.fieldOfStudy ?? ""}
@@ -1287,7 +1378,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 3 }}>
                         <TextField
-                          label="Start Date"
+                          label={t("profile.education.fields.startDate")}
                           size="small"
                           fullWidth
                           value={edu.startDate ?? ""}
@@ -1298,7 +1389,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 3 }}>
                         <TextField
-                          label="End Date"
+                          label={t("profile.education.fields.endDate")}
                           size="small"
                           fullWidth
                           value={edu.endDate ?? ""}
@@ -1309,7 +1400,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
-                          label="Details / Honors"
+                          label={t("profile.education.fields.details")}
                           size="small"
                           fullWidth
                           value={edu.details ?? ""}
@@ -1332,13 +1423,15 @@ export const SpaceData = () => {
               direction="row"
               sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
-              <Typography variant="h6">Certifications</Typography>
+              <Typography variant="h6">
+                {t("profile.certifications.title")}
+              </Typography>
               <Button
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={addCertification}
               >
-                Add Certification
+                {t("profile.certifications.add")}
               </Button>
             </Stack>
 
@@ -1348,7 +1441,7 @@ export const SpaceData = () => {
                   <Grid container spacing={1.5} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Certification Name"
+                        label={t("profile.certifications.fields.name")}
                         size="small"
                         fullWidth
                         value={cert.name ?? ""}
@@ -1359,7 +1452,7 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
-                        label="Issuer"
+                        label={t("profile.certifications.fields.issuer")}
                         size="small"
                         fullWidth
                         value={cert.issuer ?? ""}
@@ -1370,7 +1463,7 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 10, sm: 3 }}>
                       <TextField
-                        label="Date"
+                        label={t("profile.certifications.fields.date")}
                         size="small"
                         fullWidth
                         value={cert.date ?? ""}
@@ -1402,12 +1495,12 @@ export const SpaceData = () => {
           <Card variant="outlined">
             <CardContent>
               <Stack spacing={1.5}>
-                <Typography variant="h6">Skills</Typography>
+                <Typography variant="h6">{t("profile.skills.title")}</Typography>
                 <Stack direction="row" spacing={1}>
                   <TextField
                     size="small"
                     fullWidth
-                    placeholder="Add skills separated by commas (e.g. C#, .NET 10, PostgreSQL, React)..."
+                    placeholder={t("profile.skills.placeholder")}
                     value={skillInput}
                     onChange={(e) => setSkillInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -1422,7 +1515,7 @@ export const SpaceData = () => {
                     startIcon={<AddIcon />}
                     onClick={handleAddSkills}
                   >
-                    Add
+                    {t("common.actions.add")}
                   </Button>
                 </Stack>
                 <Stack
@@ -1447,13 +1540,15 @@ export const SpaceData = () => {
               direction="row"
               sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
-              <Typography variant="h6">Projects</Typography>
+              <Typography variant="h6">
+                {t("profile.projects.title")}
+              </Typography>
               <Button
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={addProject}
               >
-                Add Project
+                {t("profile.projects.add")}
               </Button>
             </Stack>
 
@@ -1469,7 +1564,8 @@ export const SpaceData = () => {
                       }}
                     >
                       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                        {proj.name || `Project #${idx + 1}`}
+                        {proj.name ||
+                          t("profile.projects.item", { index: idx + 1 })}
                       </Typography>
                       <IconButton
                         size="small"
@@ -1482,7 +1578,7 @@ export const SpaceData = () => {
                     <Grid container spacing={1.5}>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="Project Name"
+                          label={t("profile.projects.fields.name")}
                           size="small"
                           fullWidth
                           value={proj.name ?? ""}
@@ -1493,7 +1589,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="URL"
+                          label={t("profile.projects.fields.url")}
                           size="small"
                           fullWidth
                           value={proj.url ?? ""}
@@ -1504,7 +1600,7 @@ export const SpaceData = () => {
                       </Grid>
                       <Grid size={{ xs: 12, sm: 4 }}>
                         <TextField
-                          label="Technologies"
+                          label={t("profile.projects.fields.technologies")}
                           size="small"
                           fullWidth
                           value={proj.technologies ?? ""}
@@ -1515,7 +1611,7 @@ export const SpaceData = () => {
                       </Grid>
                     </Grid>
                     <TextField
-                      label="Description"
+                      label={t("profile.projects.fields.description")}
                       size="small"
                       fullWidth
                       multiline
@@ -1536,13 +1632,15 @@ export const SpaceData = () => {
               direction="row"
               sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
-              <Typography variant="h6">Languages</Typography>
+              <Typography variant="h6">
+                {t("profile.languages.title")}
+              </Typography>
               <Button
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={addLanguage}
               >
-                Add Language
+                {t("profile.languages.add")}
               </Button>
             </Stack>
 
@@ -1552,7 +1650,7 @@ export const SpaceData = () => {
                   <Grid container spacing={1.5} sx={{ alignItems: "center" }}>
                     <Grid size={{ xs: 12, sm: 5 }}>
                       <TextField
-                        label="Language"
+                        label={t("common.language")}
                         size="small"
                         fullWidth
                         value={lang.name ?? ""}
@@ -1563,10 +1661,12 @@ export const SpaceData = () => {
                     </Grid>
                     <Grid size={{ xs: 10, sm: 6 }}>
                       <TextField
-                        label="Proficiency"
+                        label={t("profile.languages.proficiency")}
                         size="small"
                         fullWidth
-                        placeholder="e.g. Native, C1 Fluent, B2"
+                        placeholder={t(
+                          "profile.languages.proficiencyPlaceholder",
+                        )}
                         value={lang.proficiency ?? ""}
                         onChange={(e) =>
                           updateLanguage(idx, { proficiency: e.target.value })
@@ -1597,27 +1697,26 @@ export const SpaceData = () => {
             <Stack spacing={2.5}>
               <Box>
                 <Typography variant="h6">
-                  AI CV Style & Tailoring Guidance
+                  {t("profile.aiStyle.title")}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  These instructions are passed to the Heavy Model so generated
-                  CVs consistently match your desired look, tone, and structure.
+                  {t("profile.aiStyle.description")}
                 </Typography>
               </Box>
               <Divider />
 
               <TextField
-                label="CV Style & Layout Direction"
+                label={t("profile.aiStyle.guidance")}
                 fullWidth
                 multiline
                 minRows={5}
                 value={aiStyleGuidance}
                 onChange={(e) => setAiStyleGuidance(e.target.value)}
-                placeholder="e.g. Prefer a crisp single-page two-column modern layout with slate blue accents, Inter/Roboto typography, strong quantified impact bullets, and concise technical stack summary."
+                placeholder={t("profile.aiStyle.guidancePlaceholder")}
               />
 
               <TextField
-                label="Additional Master Notes / Raw Context"
+                label={t("profile.aiStyle.notes")}
                 fullWidth
                 multiline
                 minRows={5}
@@ -1625,7 +1724,7 @@ export const SpaceData = () => {
                 onChange={(e) =>
                   setProfile((p) => ({ ...p, additionalNotes: e.target.value }))
                 }
-                placeholder="Any extra context the AI should know (open-source contributions, speaking, relocation/work permit info, achievements that don't fit cleanly elsewhere)..."
+                placeholder={t("profile.aiStyle.notesPlaceholder")}
               />
             </Stack>
           </CardContent>
@@ -1639,15 +1738,11 @@ export const SpaceData = () => {
         fullWidth
         maxWidth="md"
       >
-        <DialogTitle>AI Profile Import & Style Assist</DialogTitle>
+        <DialogTitle>{t("profile.aiImport.title")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Upload one or more <strong>PDF</strong>, <strong>TXT/MD</strong>,
-              or <strong>ZIP</strong> archives (such as existing resumes or a
-              LinkedIn export), and/or paste career notes below. Choose whether
-              to run parsing on your <strong>Heavy</strong> or{" "}
-              <strong>Workhorse</strong> model.
+              <Trans i18nKey="profile.aiImport.description" />
             </Typography>
 
             <Stack
@@ -1655,7 +1750,9 @@ export const SpaceData = () => {
               spacing={1.5}
               sx={{ alignItems: { xs: "flex-start", sm: "center" } }}
             >
-              <Typography variant="subtitle2">Model to use:</Typography>
+              <Typography variant="subtitle2">
+                {t("profile.aiImport.modelLabel")}
+              </Typography>
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -1667,11 +1764,11 @@ export const SpaceData = () => {
               >
                 <ToggleButton value="Heavy">
                   <PsychologyIcon fontSize="small" sx={{ mr: 0.5 }} />
-                  Heavy Model (Higher Accuracy)
+                  {t("profile.aiImport.heavyModel")}
                 </ToggleButton>
                 <ToggleButton value="Workhorse">
                   <BoltIcon fontSize="small" sx={{ mr: 0.5 }} />
-                  Workhorse Model (Faster)
+                  {t("profile.aiImport.workhorseModel")}
                 </ToggleButton>
               </ToggleButtonGroup>
             </Stack>
@@ -1695,7 +1792,7 @@ export const SpaceData = () => {
               <Stack spacing={1} sx={{ alignItems: "center" }}>
                 <CloudUploadIcon color="action" fontSize="large" />
                 <Typography variant="body2">
-                  Drag & drop PDF, TXT, MD, or ZIP files here
+                  {t("profile.aiImport.dropzone")}
                 </Typography>
                 <Button
                   component="label"
@@ -1703,7 +1800,7 @@ export const SpaceData = () => {
                   size="small"
                   disabled={runningAssist}
                 >
-                  Choose Files
+                  {t("profile.aiImport.chooseFiles")}
                   <input
                     hidden
                     type="file"
@@ -1717,9 +1814,11 @@ export const SpaceData = () => {
                 </Button>
                 <Typography variant="caption" color="text.secondary">
                   {maxProfileImportFileSizeMb > 0
-                    ? `Up to ${maxProfileImportFileSizeMb} MB per file`
-                    : "No per-file size limit"}{" "}
-                  · ZIP archives automatically extract nested PDF and text files
+                    ? t("profile.aiImport.maxSize", {
+                        max: maxProfileImportFileSizeMb,
+                      })
+                    : t("profile.aiImport.noLimit")}{" "}
+                  · {t("profile.aiImport.zipHint")}
                 </Typography>
               </Stack>
             </Box>
@@ -1734,7 +1833,10 @@ export const SpaceData = () => {
                   <Chip
                     key={`${file.name}-${file.size}`}
                     icon={<DescriptionIcon />}
-                    label={`${file.name} (${formatBytes(file.size)})`}
+                    label={t("profile.aiImport.fileMeta", {
+                      name: file.name,
+                      size: formatBytes(file.size),
+                    })}
                     onDelete={
                       runningAssist
                         ? undefined
@@ -1746,23 +1848,23 @@ export const SpaceData = () => {
             )}
 
             <TextField
-              label="Additional / Pasted CV Text (optional when uploading files)"
+              label={t("profile.aiImport.rawText")}
               fullWidth
               multiline
               minRows={5}
               value={rawCvText}
               onChange={(e) => setRawCvText(e.target.value)}
-              placeholder="Optionally paste raw CV text or extra notes here..."
+              placeholder={t("profile.aiImport.rawTextPlaceholder")}
             />
             <TextField
-              label="Optional Style Preferences"
+              label={t("profile.aiImport.styleNotes")}
               fullWidth
               size="small"
               multiline
               minRows={2}
               value={desiredStyleNotes}
               onChange={(e) => setDesiredStyleNotes(e.target.value)}
-              placeholder="e.g. Minimalist 1-page layout, strong focus on backend systems..."
+              placeholder={t("profile.aiImport.styleNotesPlaceholder")}
             />
           </Stack>
         </DialogContent>
@@ -1771,7 +1873,7 @@ export const SpaceData = () => {
             onClick={() => setAssistOpen(false)}
             disabled={runningAssist}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="contained"
@@ -1789,8 +1891,8 @@ export const SpaceData = () => {
             onClick={() => void handleRunAiAssist()}
           >
             {runningAssist
-              ? `Analyzing with ${assistModelSlot} Model...`
-              : `Parse & Fill (${assistModelSlot})`}
+              ? t("profile.aiImport.analyzing", { model: assistModelSlot })
+              : t("profile.aiImport.parseAndFill", { model: assistModelSlot })}
           </Button>
         </DialogActions>
       </Dialog>
