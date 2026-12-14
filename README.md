@@ -1,75 +1,167 @@
-# React + TypeScript + Vite
+# HireMe! — Frontend Web App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**HireMe!** is a self-hosted CV application automation platform. This repository contains the **React 19 + TypeScript + Vite + Material UI v9** single-page application that communicates with the HireMe! Backend API.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Spaces (Candidate Profiles):**
+  - Switch between **My Spaces** and *(for Ops)* **All Spaces** in a compact table layout (`SpacesList.tsx`), or create new candidate Spaces.
+  - Full structured **Profile Data** editor with tabbed sections: Basics & Mailbox (supporting multiple phone numbers and a copyable dedicated forwarding alias), Experience, Education & Certifications, Skills & Projects, and AI Style & Notes.
+  - **AI Profile Import:** Upload **PDF, TXT, Markdown, HTML, CSV, JSON, or ZIP** files (or paste raw CV text) and choose either the **Heavy** or **Workhorse** model to auto-populate profile tabs.
+  - **Direct AI Profile Chat Editor:** Expandable side drawer with rendered Markdown (`ChatMarkdown.tsx`), model switching (**Heavy** / **Workhorse**), live form updates with a **Changes Applied** callout, **Undo**, and **Save** (globally toggleable from App Configuration via `EnableDirectAiProfileChat`).
+- **CV Tracker:**
+  - Filterable, searchable application table with inline status switching (`Draft`, `Ready`, `Applied`, `Interviewing`, `Offer`, `Rejected`, `Ghosted`, `Archived`).
+  - **AI Listing Import & Scaffold (`ListingImportDialog.tsx`):** Import job listings from a **URL**, **drag-and-drop or `Ctrl+V` / `⌘V` clipboard-pasted screenshots** (with live thumbnail previews), or **PDF/TXT/ZIP** files with **Heavy** / **Workhorse** model selection — plus an inline **Fill from URL** button right inside the Add/Edit application dialog.
+  - **Personalized CV Generation (`GeneratedCvPanel.tsx`):** Generate and manage multiple tailored CV versions per employer using either **Heavy → Workhorse** (two-tier blueprint + HTML) or **Workhorse Only** (fast direct generation), with real-time Hangfire polling, **Live A4 HTML Preview**, **Blueprint JSON inspector**, **Print**, and **PDF Download**.
+- **Space Mailbox:**
+  - View incoming recruiter/employer emails routed to the Space's forwarding alias, mark read/unread, link emails to tracked CV applications, and trigger manual IMAP syncs.
+- **Space Access Management:**
+  - View Space Owner and Mods; Owners (and Ops) can grant or revoke Mod access.
+- **Administration *(Op-Only)*:**
+  - **All Spaces:** Browse and access every Space across the instance.
+  - **Manage Users:** Create accounts, toggle Op status, ban/unban, enable/disable, force password resets, or delete users.
+  - **Hangfire:** Embedded backend Hangfire dashboard iframe authenticated seamlessly via an Op HttpOnly session cookie.
+  - **App Configuration:** Toggle login, registration, password reset, Cloudflare Turnstile, Direct AI Profile Chat, configure max upload file size (`0` = unlimited), and configure/discover/test the **Heavy** and **Workhorse** AI model slots.
+- **Theme & Account Settings:**
+  - Light and Dark color schemes (`src/themes.ts`), avatar cropping (`react-avatar-editor`), password changes, and password recovery flow.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Layer | Technology |
+| --- | --- |
+| Framework | React 19 + TypeScript |
+| Build Tool | Vite 8 |
+| UI Library | Material UI v9 (`@mui/material`, `@mui/icons-material`) |
+| Routing | React Router v8 (`react-router`) |
+| State Management | Zustand v5 (`zustand`) |
+| API Client | `@hey-api/openapi-ts` + `@hey-api/client-axios` + Axios |
+| Bot Protection | Cloudflare Turnstile (`@marsidev/react-turnstile`) |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Prerequisites
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- **Node.js 20+** and **npm**
+- A running instance of the **HireMe! Backend API** (default: `http://localhost:5176`)
 
+---
+
+## Environment Configuration
+
+Environment variables are loaded from `.env.development` and `.env.production`:
+
+```dotenv
+VITE_API_URL=http://localhost:5176
+VITE_TURNSTILE_SITE_KEY=YOUR_CLOUDFLARE_TURNSTILE_SITE_KEY
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Getting Started
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
+2. **Start the development server:**
+   ```bash
+   npm run dev
+   ```
+   Opens locally on `http://localhost:5173` (ensure `AllowedOrigins` in backend `appsettings.Development.json` includes this origin).
+
+3. **Production build:**
+   ```bash
+   npm run build
+   ```
+   Runs `tsc -b && vite build`, outputting static assets to `dist/`.
+
+4. **Preview production build:**
+   ```bash
+   npm run preview
+   ```
+
+5. **Linting:**
+   ```bash
+   npm run lint
+   ```
+
+---
+
+## Regenerating the Typed API Client
+
+The `src/api/` client is auto-generated from the backend's OpenAPI specification via `@hey-api/openapi-ts` (`openapi-ts.config.ts`). Whenever backend DTOs or endpoints change, ensure the backend is running with `EnableSwagger: true` on `http://localhost:5176` and run:
+
+```bash
+npm run scaffold
 ```
+
+---
+
+## Application Routes
+
+| Route | Access | Description |
+| --- | --- | --- |
+| `/` | Public | Landing page |
+| `/login` | Unauthenticated | Login & registration (with optional Turnstile) |
+| `/reset-password` | Unauthenticated | Password reset request & confirmation |
+| `/settings` | Authenticated | Profile settings, avatar cropper, password change |
+| `/dashboard/my-spaces` | Authenticated | Spaces the current user owns or moderates |
+| `/dashboard/spaces/new` | Authenticated | Create a new Space |
+| `/dashboard/space/:spaceId/cv-tracker` | Space Member / Op | CV Tracker, AI Listing Import, & Personalized CV Panel |
+| `/dashboard/space/:spaceId/data` | Space Member / Op | Master Profile editor, AI File Import, & AI Chat Drawer |
+| `/dashboard/space/:spaceId/mailbox` | Space Member / Op | Inbound Space Mailbox |
+| `/dashboard/space/:spaceId/access` | Space Member / Op | Space Owner & Mod access management |
+| `/dashboard/all-spaces` | Op only | Directory of all Spaces |
+| `/dashboard/users` | Op only | User management |
+| `/dashboard/hangfire` | Op only | Embedded Hangfire dashboard iframe |
+| `/dashboard/app-configuration` | Op only | General/security toggles & Heavy/Workhorse AI config |
+
+---
+
+## Project Structure
+
+```text
+hire-me/
+├── openapi-ts.config.ts         # OpenAPI SDK generator config
+├── src/
+│   ├── api/                     # Auto-generated typed Axios client & DTOs (do not hand-edit)
+│   ├── assets/                  # Static brand assets (logo.png)
+│   ├── components/
+│   │   ├── AiModelSlotCard.tsx      # Heavy/Workhorse provider config, model picker & connection test
+│   │   ├── AvatarCropper.tsx        # Profile avatar upload & crop dialog
+│   │   ├── ChatMarkdown.tsx         # Zero-dependency Markdown renderer for AI chat replies
+│   │   ├── DashboardSidebar.tsx     # Current Space navigation, Spaces, and Op-only Admin menu
+│   │   ├── GeneratedCvPanel.tsx     # Two-tier / Workhorse-only CV generation, preview & PDF download
+│   │   ├── ListingImportDialog.tsx  # URL / screenshot (drop + clipboard paste) / file job importer
+│   │   ├── Navbar.tsx               # Top app bar, theme toggle, user menu
+│   │   ├── ProfileAiChatDrawer.tsx  # Expandable direct AI chat profile editor
+│   │   └── SpacesList.tsx           # Compact table view shared by My Spaces & All Spaces
+│   ├── helpers/
+│   │   └── loadingScreenHelper.ts   # Async loading screen wrapper
+│   ├── pages/
+│   │   ├── Dashboard.tsx            # Authenticated dashboard shell
+│   │   ├── Home.tsx / Login.tsx / ResetPassword.tsx / Settings.tsx
+│   │   └── dashboard/               # SpaceData, SpaceCvTracker, SpaceMailbox, SpaceAccess,
+│   │                                # MySpaces, AllSpaces, CreateSpace, ManageUsers,
+│   │                                # AppConfiguration, Hangfire
+│   ├── stores/
+│   │   ├── userState.ts             # Authenticated user, JWT/Op state, login/logout
+│   │   ├── pageState.ts             # Public settings (feature flags, upload limits) & loading screen
+│   │   └── spaceState.ts            # Currently active Space context
+│   ├── themes.ts                    # MUI light & dark palette definitions
+│   └── App.tsx                      # Root ThemeProvider & route tree
+└── package.json
+```
+
+---
+
+## Development Notes
+
+- **MUI v9 Strict System Props:** Place layout and typography system props (`alignItems`, `justifyContent`, `flexWrap`, `fontWeight`, `display`) inside `sx={{ ... }}` rather than as top-level props on `Stack`/`Typography`, and use standard `@mui/icons-material` icon names (without legacy `*Outline` suffixes).
+- **React 19 ESLint Rules:** Avoid synchronous `setState` inside `useEffect` (`react-hooks/set-state-in-effect` — use async IIFEs with a `cancelled` flag) and avoid mutating refs during render (`react-hooks/refs`).
+- **Generated API Client:** Do not hand-edit files in `src/api/`; regenerate them with `npm run scaffold`.
