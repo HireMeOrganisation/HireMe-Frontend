@@ -189,6 +189,8 @@ export type CvApplicationDto = {
 
 export type CvApplicationStatus = 'Draft' | 'Ready' | 'Applied' | 'Interviewing' | 'Offer' | 'Rejected' | 'Ghosted' | 'Archived';
 
+export type CvGenerationMode = 'TwoTier' | 'HeavyOnly' | 'WorkhorseOnly';
+
 export type EducationItem = {
     institution?: string | null;
     degree?: string | null;
@@ -201,6 +203,8 @@ export type EducationItem = {
 export type EnqueueCvGenerationRequest = {
     customInstructions?: string | null;
     useWorkhorseOnly?: boolean;
+    mode?: CvGenerationMode;
+    includePhoto?: boolean;
 };
 
 export type GeneratedCvDetailDto = {
@@ -353,6 +357,7 @@ export type SpaceDetailDto = {
     canDelete?: boolean;
     profileData?: SpaceProfileData;
     aiStyleGuidance?: string | null;
+    hasPhoto?: boolean;
     createdAt?: string;
     updatedAt?: string;
 };
@@ -1920,6 +1925,101 @@ export type PostSpacesBySpaceIdAiChatEditProfileResponses = {
 };
 
 export type PostSpacesBySpaceIdAiChatEditProfileResponse = PostSpacesBySpaceIdAiChatEditProfileResponses[keyof PostSpacesBySpaceIdAiChatEditProfileResponses];
+
+export type DeleteSpacesBySpaceIdPhotoData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Photo';
+};
+
+export type DeleteSpacesBySpaceIdPhotoErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSpacesBySpaceIdPhotoError = DeleteSpacesBySpaceIdPhotoErrors[keyof DeleteSpacesBySpaceIdPhotoErrors];
+
+export type DeleteSpacesBySpaceIdPhotoResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSpacesBySpaceIdPhotoData = {
+    body?: never;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Photo';
+};
+
+export type GetSpacesBySpaceIdPhotoErrors = {
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSpacesBySpaceIdPhotoError = GetSpacesBySpaceIdPhotoErrors[keyof GetSpacesBySpaceIdPhotoErrors];
+
+export type GetSpacesBySpaceIdPhotoResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetSpacesBySpaceIdPhotoResponse = GetSpacesBySpaceIdPhotoResponses[keyof GetSpacesBySpaceIdPhotoResponses];
+
+export type PostSpacesBySpaceIdPhotoData = {
+    body?: {
+        file?: Blob | File;
+    };
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/Photo';
+};
+
+export type PostSpacesBySpaceIdPhotoErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdPhotoError = PostSpacesBySpaceIdPhotoErrors[keyof PostSpacesBySpaceIdPhotoErrors];
+
+export type PostSpacesBySpaceIdPhotoResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type GetSpacesBySpaceIdAccessData = {
     body?: never;

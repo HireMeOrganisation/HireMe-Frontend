@@ -1,5 +1,6 @@
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -36,13 +37,15 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PersonIcon from "@mui/icons-material/Person";
 import PhoneIcon from "@mui/icons-material/Phone";
+import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import PsychologyIcon from "@mui/icons-material/Psychology";
 import SaveIcon from "@mui/icons-material/Save";
 import SchoolIcon from "@mui/icons-material/School";
 import WorkIcon from "@mui/icons-material/Work";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import {
+  deleteSpacesBySpaceIdPhoto,
   getSpacesBySpaceId,
   putSpacesBySpaceIdData,
   type AiAssistProfileResponse,
@@ -130,6 +133,10 @@ export const SpaceData = () => {
   const [skillInput, setSkillInput] = useState<string>("");
   const [copiedAlias, setCopiedAlias] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState<boolean>(false);
+  const [deletingPhoto, setDeletingPhoto] = useState<boolean>(false);
+  const photoUrlRef = useRef<string | null>(null);
   const [chatOpen, setChatOpen] = useState<boolean>(false);
   const [assistOpen, setAssistOpen] = useState<boolean>(false);
   const [assistModelSlot, setAssistModelSlot] = useState<AiSlot>("Heavy");
@@ -169,11 +176,117 @@ export const SpaceData = () => {
       setAiStyleGuidance(data.aiStyleGuidance ?? "");
       setProfile(hydrateProfile(data.profileData));
       setLoading(false);
+
+      if (data.hasPhoto) {
+        try {
+          const resp = await client.instance.get<Blob>(
+            `/Spaces/${spaceId}/Photo`,
+            { responseType: "blob" },
+          );
+          if (!cancelled) {
+            const nextUrl = URL.createObjectURL(resp.data);
+            if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+            photoUrlRef.current = nextUrl;
+            setPhotoUrl(nextUrl);
+          }
+        } catch {
+          if (!cancelled) setPhotoUrl(null);
+        }
+      } else {
+        if (photoUrlRef.current) {
+          URL.revokeObjectURL(photoUrlRef.current);
+          photoUrlRef.current = null;
+        }
+        setPhotoUrl(null);
+      }
     })();
     return () => {
       cancelled = true;
+      if (photoUrlRef.current) {
+        URL.revokeObjectURL(photoUrlRef.current);
+        photoUrlRef.current = null;
+      }
     };
   }, [spaceId, setCurrentSpace]);
+
+  const handleUploadPhoto = async (file: File) => {
+    if (!spaceId) return;
+    if (maxProfileImportFileSizeMb > 0) {
+      const maxBytes = maxProfileImportFileSizeMb * 1024 * 1024;
+      if (file.size > maxBytes) {
+        setFeedback({
+          severity: "error",
+          message: `Photo exceeds the configured ${maxProfileImportFileSizeMb} MB limit.`,
+        });
+        return;
+      }
+    }
+
+    setUploadingPhoto(true);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      await client.instance.post(`/Spaces/${spaceId}/Photo`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      const nextUrl = URL.createObjectURL(file);
+      if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = nextUrl;
+      setPhotoUrl(nextUrl);
+      setSpace((prev) => {
+        const updated = prev ? { ...prev, hasPhoto: true } : prev;
+        if (updated) setCurrentSpace(updated);
+        return updated;
+      });
+      setFeedback({
+        severity: "success",
+        message: "CV portrait photo uploaded.",
+      });
+    } catch (err: unknown) {
+      const detail =
+        (err as { response?: { data?: ProblemDetails } })?.response?.data
+          ?.detail ?? "Failed to upload CV photo.";
+      setFeedback({ severity: "error", message: detail });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleDeletePhoto = async () => {
+    if (!spaceId) return;
+    setDeletingPhoto(true);
+    setFeedback(null);
+    try {
+      const { error } = await deleteSpacesBySpaceIdPhoto({ path: { spaceId } });
+      if (error) {
+        setFeedback({
+          severity: "error",
+          message:
+            (error as ProblemDetails)?.detail ?? "Failed to remove CV photo.",
+        });
+        return;
+      }
+
+      if (photoUrlRef.current) {
+        URL.revokeObjectURL(photoUrlRef.current);
+        photoUrlRef.current = null;
+      }
+      setPhotoUrl(null);
+      setSpace((prev) => {
+        const updated = prev ? { ...prev, hasPhoto: false } : prev;
+        if (updated) setCurrentSpace(updated);
+        return updated;
+      });
+      setFeedback({
+        severity: "success",
+        message: "CV portrait photo removed.",
+      });
+    } finally {
+      setDeletingPhoto(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!spaceId) return;
@@ -744,6 +857,75 @@ export const SpaceData = () => {
                     Candidate Contact & Summary
                   </Typography>
                   <Divider />
+
+                  {/* Candidate CV Portrait Photo */}
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={2}
+                    sx={{ alignItems: { xs: "flex-start", sm: "center" } }}
+                  >
+                    <Avatar
+                      src={photoUrl ?? undefined}
+                      alt={fullName || name}
+                      sx={{ width: 72, height: 72, flexShrink: 0 }}
+                    >
+                      <PersonIcon fontSize="large" />
+                    </Avatar>
+                    <Stack spacing={0.75} sx={{ flex: 1 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                        CV Portrait Photo (optional)
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Embedded automatically into generated CVs when enabled
+                        (PNG, JPG, or WEBP).
+                      </Typography>
+                      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 0.75 }}>
+                        <Button
+                          component="label"
+                          size="small"
+                          variant="outlined"
+                          startIcon={
+                            uploadingPhoto ? (
+                              <CircularProgress size={14} />
+                            ) : (
+                              <PhotoCameraIcon fontSize="small" />
+                            )
+                          }
+                          disabled={uploadingPhoto || deletingPhoto}
+                        >
+                          {photoUrl ? "Change Photo" : "Upload Photo"}
+                          <input
+                            hidden
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) void handleUploadPhoto(file);
+                              e.target.value = "";
+                            }}
+                          />
+                        </Button>
+                        {photoUrl && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            startIcon={
+                              deletingPhoto ? (
+                                <CircularProgress size={14} color="inherit" />
+                              ) : (
+                                <DeleteIcon fontSize="small" />
+                              )
+                            }
+                            disabled={uploadingPhoto || deletingPhoto}
+                            onClick={() => void handleDeletePhoto()}
+                          >
+                            Remove
+                          </Button>
+                        )}
+                      </Stack>
+                    </Stack>
+                  </Stack>
 
                   <TextField
                     label="Professional Headline"

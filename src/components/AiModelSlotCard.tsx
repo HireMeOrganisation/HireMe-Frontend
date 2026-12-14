@@ -225,6 +225,7 @@ export const AiModelSlotCard = ({
         return;
       }
 
+      setTimeoutSeconds(data.timeoutSeconds ?? timeoutSeconds);
       onSaved(data);
       setSaveFeedback({
         severity: "success",
@@ -517,10 +518,16 @@ export const AiModelSlotCard = ({
                 size="small"
                 fullWidth
                 value={timeoutSeconds}
-                onChange={(e) =>
-                  setTimeoutSeconds(Number(e.target.value) || 120)
-                }
-                slotProps={{ htmlInput: { min: 10, max: 600 } }}
+                onChange={(e) => {
+                  const parsed = Number(e.target.value);
+                  setTimeoutSeconds(
+                    Number.isFinite(parsed) && parsed >= 0
+                      ? Math.floor(parsed)
+                      : 0,
+                  );
+                }}
+                slotProps={{ htmlInput: { min: 0 } }}
+                helperText="0 = no timeout"
               />
             </Grid>
             {isHttpProvider && (

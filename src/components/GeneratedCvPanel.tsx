@@ -11,10 +11,12 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Paper,
   Stack,
+  Switch,
   Tab,
   Tabs,
   TextField,
@@ -39,12 +41,14 @@ import {
   getSpacesBySpaceIdCvTrackerByApplicationIdCvs,
   getSpacesBySpaceIdCvTrackerByApplicationIdCvsByCvId,
   postSpacesBySpaceIdCvTrackerByApplicationIdGenerateCv,
+  type CvGenerationMode,
   type GeneratedCvDetailDto,
   type GeneratedCvStatus,
   type GeneratedCvSummaryDto,
   type ProblemDetails,
 } from "../api";
 import { client } from "../api/client.gen";
+import useSpaceStoreShallow from "../stores/spaceState.ts";
 
 const IN_PROGRESS_STATUSES: ReadonlySet<GeneratedCvStatus> = new Set([
   "Pending",
@@ -90,11 +94,16 @@ export const GeneratedCvPanel = ({
   employerName,
   onGenerationCompleted,
 }: GeneratedCvPanelProps) => {
+  const [currentSpace] = useSpaceStoreShallow((state) => [state.currentSpace]);
+  const spaceHasPhoto = Boolean(
+    currentSpace?.id === spaceId && currentSpace.hasPhoto,
+  );
+
   const [cvs, setCvs] = useState<GeneratedCvSummaryDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [generationMode, setGenerationMode] = useState<"two-tier" | "workhorse">(
-    "two-tier",
-  );
+  const [generationMode, setGenerationMode] =
+    useState<CvGenerationMode>("TwoTier");
+  const [includePhoto, setIncludePhoto] = useState<boolean>(true);
   const [customInstructions, setCustomInstructions] = useState<string>("");
   const [enqueuing, setEnqueuing] = useState<boolean>(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -188,13 +197,14 @@ export const GeneratedCvPanel = ({
     setEnqueuing(true);
     setFeedback(null);
     try {
-      const useWorkhorseOnly = generationMode === "workhorse";
       const { data, error } =
         await postSpacesBySpaceIdCvTrackerByApplicationIdGenerateCv({
           path: { spaceId, applicationId },
           body: {
             customInstructions: customInstructions.trim() || null,
-            useWorkhorseOnly,
+            useWorkhorseOnly: generationMode === "WorkhorseOnly",
+            mode: generationMode,
+            includePhoto: spaceHasPhoto && includePhoto,
           },
         });
 
@@ -213,9 +223,12 @@ export const GeneratedCvPanel = ({
       setCustomInstructions("");
       setFeedback({
         severity: "info",
-        message: useWorkhorseOnly
-          ? `Queued CV v${data.version} in Hangfire (Workhorse only — fast direct generation).`
-          : `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
+        message:
+          generationMode === "HeavyOnly"
+            ? `Queued CV v${data.version} in Hangfire (Heavy only — direct generation).`
+            : generationMode === "WorkhorseOnly"
+              ? `Queued CV v${data.version} in Hangfire (Workhorse only — fast direct generation).`
+              : `Queued CV v${data.version} in Hangfire. Heavy model will plan, then Workhorse will generate.`,
       });
     } finally {
       setEnqueuing(false);
@@ -345,19 +358,44 @@ export const GeneratedCvPanel = ({
             fullWidth
             value={generationMode}
             disabled={enqueuing}
-            onChange={(_, val: "two-tier" | "workhorse" | null) => {
+            onChange={(_, val: CvGenerationMode | null) => {
               if (val) setGenerationMode(val);
             }}
           >
-            <ToggleButton value="two-tier" sx={{ textTransform: "none" }}>
-              <PsychologyIcon fontSize="small" sx={{ mr: 0.75 }} />
+            <ToggleButton value="TwoTier" sx={{ textTransform: "none", px: 1 }}>
+              <AutoAwesomeIcon fontSize="small" sx={{ mr: 0.5 }} />
               Heavy → Workhorse
             </ToggleButton>
-            <ToggleButton value="workhorse" sx={{ textTransform: "none" }}>
-              <BoltIcon fontSize="small" sx={{ mr: 0.75 }} />
+            <ToggleButton value="HeavyOnly" sx={{ textTransform: "none", px: 1 }}>
+              <PsychologyIcon fontSize="small" sx={{ mr: 0.5 }} />
+              Heavy Only
+            </ToggleButton>
+            <ToggleButton
+              value="WorkhorseOnly"
+              sx={{ textTransform: "none", px: 1 }}
+            >
+              <BoltIcon fontSize="small" sx={{ mr: 0.5 }} />
               Workhorse Only
             </ToggleButton>
           </ToggleButtonGroup>
+
+          {spaceHasPhoto && (
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={includePhoto}
+                  disabled={enqueuing}
+                  onChange={(e) => setIncludePhoto(e.target.checked)}
+                />
+              }
+              label={
+                <Typography variant="body2">
+                  Include candidate CV photo
+                </Typography>
+              }
+            />
+          )}
 
           <TextField
             size="small"
@@ -376,8 +414,10 @@ export const GeneratedCvPanel = ({
             startIcon={
               enqueuing ? (
                 <CircularProgress size={16} color="inherit" />
-              ) : generationMode === "workhorse" ? (
+              ) : generationMode === "WorkhorseOnly" ? (
                 <BoltIcon />
+              ) : generationMode === "HeavyOnly" ? (
+                <PsychologyIcon />
               ) : (
                 <AutoAwesomeIcon />
               )
@@ -386,12 +426,16 @@ export const GeneratedCvPanel = ({
             onClick={() => void handleGenerate()}
           >
             {cvs.length > 0
-              ? generationMode === "workhorse"
-                ? "Regenerate CV (Workhorse Only)"
-                : "Regenerate Personalized CV"
-              : generationMode === "workhorse"
-                ? "Generate CV (Workhorse Only)"
-                : "Generate Personalized CV"}
+              ? generationMode === "HeavyOnly"
+                ? "Regenerate CV (Heavy Only)"
+                : generationMode === "WorkhorseOnly"
+                  ? "Regenerate CV (Workhorse Only)"
+                  : "Regenerate Personalized CV"
+              : generationMode === "HeavyOnly"
+                ? "Generate CV (Heavy Only)"
+                : generationMode === "WorkhorseOnly"
+                  ? "Generate CV (Workhorse Only)"
+                  : "Generate Personalized CV"}
           </Button>
 
           {feedback && (
@@ -418,9 +462,11 @@ export const GeneratedCvPanel = ({
 
           {!loading && cvs.length === 0 && (
             <Typography variant="caption" color="text.secondary">
-              {generationMode === "workhorse"
-                ? "No tailored CVs generated yet. Workhorse Only skips the Heavy blueprint stage and generates tailored HTML + PDF directly via Hangfire."
-                : "No tailored CVs generated yet. Click above to run the Heavy → Workhorse AI pipeline via Hangfire."}
+              {generationMode === "HeavyOnly"
+                ? "No tailored CVs generated yet. Heavy Only generates styled HTML + PDF directly with your Heavy model via Hangfire."
+                : generationMode === "WorkhorseOnly"
+                  ? "No tailored CVs generated yet. Workhorse Only skips the Heavy model and generates tailored HTML + PDF directly via Hangfire."
+                  : "No tailored CVs generated yet. Click above to run the Heavy → Workhorse AI pipeline via Hangfire."}
             </Typography>
           )}
 
@@ -453,6 +499,14 @@ export const GeneratedCvPanel = ({
                             label={STATUS_LABELS[status]}
                             color={STATUS_COLORS[status]}
                           />
+                          {cv.heavyModelUsed && !cv.workhorseModelUsed && (
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              color="secondary"
+                              label="Heavy Only"
+                            />
+                          )}
                           {!cv.heavyModelUsed && cv.workhorseModelUsed && (
                             <Chip
                               size="small"
@@ -642,7 +696,7 @@ export const GeneratedCvPanel = ({
               }}
             >
               {previewDetail.heavyBlueprintJson ||
-                "No Heavy blueprint recorded (generated in Workhorse-only direct mode)."}
+                "No separate Heavy blueprint recorded (generated in direct single-model mode)."}
             </Box>
           )}
         </DialogContent>

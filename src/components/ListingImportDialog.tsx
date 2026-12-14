@@ -255,6 +255,17 @@ export const ListingImportDialog = ({
       onClose={resetAndClose}
       fullWidth
       maxWidth="md"
+      slotProps={{
+        paper: {
+          elevation: 0,
+          sx: {
+            bgcolor: "background.paper",
+            backgroundImage: "none",
+            border: 1,
+            borderColor: "divider",
+          },
+        },
+      }}
     >
       <DialogTitle>
         <Stack
@@ -369,10 +380,15 @@ export const ListingImportDialog = ({
               p: 2.25,
               borderStyle: "dashed",
               borderWidth: 1.5,
-              borderColor: dragActive ? "secondary.main" : "divider",
+              borderColor: dragActive
+                ? "secondary.main"
+                : alpha(theme.palette.text.secondary, 0.35),
               bgcolor: dragActive
                 ? alpha(theme.palette.secondary.main, 0.08)
-                : "background.default",
+                : theme.palette.mode === "dark"
+                  ? alpha(theme.palette.common.white, 0.025)
+                  : alpha(theme.palette.common.black, 0.02),
+              backgroundImage: "none",
               borderRadius: 2,
               transition: "border-color 0.15s ease, background-color 0.15s ease",
             })}
@@ -380,13 +396,18 @@ export const ListingImportDialog = ({
             <Stack spacing={1.5} sx={{ alignItems: "center" }}>
               <Stack
                 direction="row"
-                spacing={1}
-                sx={{ alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}
+                spacing={1.25}
+                sx={{
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  rowGap: 1,
+                }}
               >
                 <Button
                   component="label"
                   variant="outlined"
-                  color="secondary"
+                  color="primary"
                   size="small"
                   startIcon={<CloudUploadIcon />}
                   disabled={extracting}
@@ -409,8 +430,12 @@ export const ListingImportDialog = ({
                 <Chip
                   size="small"
                   icon={<ContentPasteIcon fontSize="small" />}
-                  label="Or press Ctrl+V / ⌘V to paste screenshot"
+                  label="Or press Ctrl+V / ⌘V to paste"
                   variant="outlined"
+                  sx={(theme) => ({
+                    borderColor: alpha(theme.palette.text.secondary, 0.3),
+                    color: "text.secondary",
+                  })}
                 />
               </Stack>
 
