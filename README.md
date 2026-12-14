@@ -1,5 +1,9 @@
 # HireMe! — Frontend Web App
 
+<p align="center">
+  <img src="src/assets/logo.png" alt="HireMe! app icon" width="160">
+</p>
+
 **HireMe!** is a self-hosted CV application automation platform. This repository contains the **React 19 + TypeScript + Vite + Material UI v9** single-page application that communicates with the HireMe! Backend API.
 
 ---
