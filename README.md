@@ -1,6 +1,6 @@
 # HireMe! — Frontend Web App
 
-<p align="center">
+<p align="left">
   <img src="src/assets/logo.png" alt="HireMe! app icon" width="160">
 </p>
 
