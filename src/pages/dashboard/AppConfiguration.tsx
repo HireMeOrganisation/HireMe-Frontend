@@ -42,6 +42,8 @@ export const AppConfiguration = () => {
   const [enableLogin, setEnableLogin] = useState<boolean>(true);
   const [enableTurnstile, setEnableTurnstile] = useState<boolean>(true);
   const [enablePasswordReset, setEnablePasswordReset] = useState<boolean>(true);
+  const [enableDirectAiProfileChat, setEnableDirectAiProfileChat] =
+    useState<boolean>(true);
   const [maxProfileImportFileSizeMb, setMaxProfileImportFileSizeMb] =
     useState<number>(25);
   const [savingAuth, setSavingAuth] = useState<boolean>(false);
@@ -67,6 +69,9 @@ export const AppConfiguration = () => {
       setEnableLogin(Boolean(data.auth?.enableUserLogin));
       setEnableTurnstile(Boolean(data.auth?.enableTurnstile));
       setEnablePasswordReset(Boolean(data.auth?.enablePasswordReset));
+      setEnableDirectAiProfileChat(
+        Boolean(data.auth?.enableDirectAiProfileChat),
+      );
       setMaxProfileImportFileSizeMb(data.auth?.maxProfileImportFileSizeMb ?? 25);
       setLoading(false);
     })();
@@ -85,6 +90,7 @@ export const AppConfiguration = () => {
           enableUserLogin: enableLogin,
           enableTurnstile,
           enablePasswordReset,
+          enableDirectAiProfileChat,
           maxProfileImportFileSizeMb,
         },
       });
@@ -97,6 +103,9 @@ export const AppConfiguration = () => {
         return;
       }
 
+      setEnableDirectAiProfileChat(
+        Boolean(data.enableDirectAiProfileChat ?? enableDirectAiProfileChat),
+      );
       setMaxProfileImportFileSizeMb(data.maxProfileImportFileSizeMb ?? maxProfileImportFileSizeMb);
       await fetchPublicSettings();
       setAuthFeedback({
@@ -199,8 +208,20 @@ export const AppConfiguration = () => {
               <Divider />
 
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                Uploads
+                AI & Uploads
               </Typography>
+
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={enableDirectAiProfileChat}
+                    onChange={(e) =>
+                      setEnableDirectAiProfileChat(e.target.checked)
+                    }
+                  />
+                }
+                label="Enable Direct AI Profile Chat (Space Data)"
+              />
 
               <TextField
                 label="Max Profile Import File Size (MB)"

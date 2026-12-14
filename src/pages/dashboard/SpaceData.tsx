@@ -20,17 +20,23 @@ import {
   Tab,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import BoltIcon from "@mui/icons-material/Bolt";
 import BuildIcon from "@mui/icons-material/Build";
+import ChatIcon from "@mui/icons-material/Chat";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PersonIcon from "@mui/icons-material/Person";
+import PhoneIcon from "@mui/icons-material/Phone";
+import PsychologyIcon from "@mui/icons-material/Psychology";
 import SaveIcon from "@mui/icons-material/Save";
 import SchoolIcon from "@mui/icons-material/School";
 import WorkIcon from "@mui/icons-material/Work";
@@ -40,6 +46,7 @@ import {
   getSpacesBySpaceId,
   putSpacesBySpaceIdData,
   type AiAssistProfileResponse,
+  type AiSlot,
   type CertificationItem,
   type EducationItem,
   type LanguageItem,
@@ -50,12 +57,16 @@ import {
   type WorkExperienceItem,
 } from "../../api";
 import { client } from "../../api/client.gen";
+import ProfileAiChatDrawer, {
+  type SpaceDraftState,
+} from "../../components/ProfileAiChatDrawer.tsx";
 import useSpaceStoreShallow from "../../stores/spaceState.ts";
 import usePageStoreShallow from "../../stores/pageState.ts";
 
 const emptyProfile = (): SpaceProfileData => ({
   headline: "",
   phone: "",
+  phones: [],
   location: "",
   website: "",
   linkedIn: "",
@@ -70,14 +81,37 @@ const emptyProfile = (): SpaceProfileData => ({
   additionalNotes: "",
 });
 
+const hydrateProfile = (raw?: SpaceProfileData | null): SpaceProfileData => {
+  const base = { ...emptyProfile(), ...(raw ?? {}) };
+  const phones =
+    base.phones && base.phones.length > 0
+      ? base.phones.filter((p) => Boolean(p?.trim()))
+      : base.phone?.trim()
+        ? [base.phone.trim()]
+        : [];
+  return {
+    ...base,
+    phones,
+    phone: phones[0] ?? "",
+    experience: base.experience ?? [],
+    education: base.education ?? [],
+    skills: base.skills ?? [],
+    projects: base.projects ?? [],
+    languages: base.languages ?? [],
+    certifications: base.certifications ?? [],
+  };
+};
+
 export const SpaceData = () => {
   const { spaceId } = useParams();
   const [setCurrentSpace] = useSpaceStoreShallow((state) => [
     state.setCurrentSpace,
   ]);
-  const [maxProfileImportFileSizeMb] = usePageStoreShallow((state) => [
-    state.maxProfileImportFileSizeMb,
-  ]);
+  const [maxProfileImportFileSizeMb, enableDirectAiProfileChat] =
+    usePageStoreShallow((state) => [
+      state.maxProfileImportFileSizeMb,
+      state.enableDirectAiProfileChat,
+    ]);
 
   const [tab, setTab] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -92,10 +126,13 @@ export const SpaceData = () => {
   const [aiStyleGuidance, setAiStyleGuidance] = useState<string>("");
   const [profile, setProfile] = useState<SpaceProfileData>(emptyProfile());
 
+  const [phoneInput, setPhoneInput] = useState<string>("");
   const [skillInput, setSkillInput] = useState<string>("");
   const [copiedAlias, setCopiedAlias] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [chatOpen, setChatOpen] = useState<boolean>(false);
   const [assistOpen, setAssistOpen] = useState<boolean>(false);
+  const [assistModelSlot, setAssistModelSlot] = useState<AiSlot>("Heavy");
   const [assistFiles, setAssistFiles] = useState<File[]>([]);
   const [rawCvText, setRawCvText] = useState<string>("");
   const [desiredStyleNotes, setDesiredStyleNotes] = useState<string>("");
@@ -130,16 +167,7 @@ export const SpaceData = () => {
       setDescription(data.description ?? "");
       setContactEmail(data.contactEmail ?? "");
       setAiStyleGuidance(data.aiStyleGuidance ?? "");
-      setProfile({
-        ...emptyProfile(),
-        ...(data.profileData ?? {}),
-        experience: data.profileData?.experience ?? [],
-        education: data.profileData?.education ?? [],
-        skills: data.profileData?.skills ?? [],
-        projects: data.profileData?.projects ?? [],
-        languages: data.profileData?.languages ?? [],
-        certifications: data.profileData?.certifications ?? [],
-      });
+      setProfile(hydrateProfile(data.profileData));
       setLoading(false);
     })();
     return () => {
@@ -229,6 +257,7 @@ export const SpaceData = () => {
     setAssistError(null);
     try {
       const formData = new FormData();
+      formData.append("modelSlot", assistModelSlot);
       for (const file of assistFiles) {
         formData.append("files", file);
       }
@@ -247,16 +276,7 @@ export const SpaceData = () => {
 
       const data = response.data;
       if (data.profileData) {
-        setProfile({
-          ...emptyProfile(),
-          ...data.profileData,
-          experience: data.profileData.experience ?? [],
-          education: data.profileData.education ?? [],
-          skills: data.profileData.skills ?? [],
-          projects: data.profileData.projects ?? [],
-          languages: data.profileData.languages ?? [],
-          certifications: data.profileData.certifications ?? [],
-        });
+        setProfile(hydrateProfile(data.profileData));
       }
       if (data.aiStyleGuidance) {
         setAiStyleGuidance(data.aiStyleGuidance);
@@ -271,17 +291,56 @@ export const SpaceData = () => {
         severity: "success",
         message:
           importedCount > 0
-            ? `Profile populated from ${importedCount} uploaded file(s) by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.`
-            : "Profile populated by Heavy AI model. Review the tabs and click 'Save Profile Data' to persist.",
+            ? `Profile populated from ${importedCount} uploaded file(s) using the ${assistModelSlot} model. Review the tabs and click 'Save Profile Data' to persist.`
+            : `Profile populated using the ${assistModelSlot} model. Review the tabs and click 'Save Profile Data' to persist.`,
       });
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: ProblemDetails } })?.response?.data
-          ?.detail ?? "Heavy AI model failed to parse uploaded files/text.";
+          ?.detail ??
+        `${assistModelSlot} model failed to parse uploaded files/text.`;
       setAssistError(detail);
     } finally {
       setRunningAssist(false);
     }
+  };
+
+  const handleApplyChatDraft = (next: SpaceDraftState) => {
+    setName(next.name);
+    setFullName(next.fullName);
+    setDescription(next.description);
+    setContactEmail(next.contactEmail);
+    setAiStyleGuidance(next.aiStyleGuidance);
+    setProfile(hydrateProfile(next.profile));
+  };
+
+  const handleAddPhone = () => {
+    const cleaned = phoneInput.trim();
+    if (!cleaned) return;
+    setProfile((prev) => {
+      const existing = prev.phones ?? [];
+      if (existing.some((p) => p.toLowerCase() === cleaned.toLowerCase())) {
+        return prev;
+      }
+      const nextPhones = [...existing, cleaned];
+      return {
+        ...prev,
+        phones: nextPhones,
+        phone: nextPhones[0] ?? "",
+      };
+    });
+    setPhoneInput("");
+  };
+
+  const handleRemovePhone = (phoneToRemove: string) => {
+    setProfile((prev) => {
+      const nextPhones = (prev.phones ?? []).filter((p) => p !== phoneToRemove);
+      return {
+        ...prev,
+        phones: nextPhones,
+        phone: nextPhones[0] ?? "",
+      };
+    });
   };
 
   const handleCopyAlias = async () => {
@@ -522,7 +581,17 @@ export const SpaceData = () => {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+          {enableDirectAiProfileChat && (
+            <Button
+              variant="outlined"
+              color="secondary"
+              startIcon={<ChatIcon />}
+              onClick={() => setChatOpen(true)}
+            >
+              AI Chat Editor
+            </Button>
+          )}
           <Button
             variant="outlined"
             color="secondary"
@@ -532,7 +601,7 @@ export const SpaceData = () => {
               setAssistOpen(true);
             }}
           >
-            AI Import (Heavy)
+            AI Import
           </Button>
           <Button
             variant="contained"
@@ -687,31 +756,60 @@ export const SpaceData = () => {
                     placeholder="Senior Software Engineer"
                   />
 
-                  <Grid container spacing={1.5}>
-                    <Grid size={{ xs: 12, sm: 6 }}>
+                  <Stack spacing={1}>
+                    <Stack direction="row" spacing={1}>
                       <TextField
-                        label="Phone"
+                        label="Add Phone Number"
                         size="small"
                         fullWidth
-                        value={profile.phone ?? ""}
-                        onChange={(e) =>
-                          setProfile((p) => ({ ...p, phone: e.target.value }))
-                        }
+                        placeholder="e.g. +48 500 123 456"
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddPhone();
+                          }
+                        }}
                       />
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField
-                        label="Location"
-                        size="small"
-                        fullWidth
-                        value={profile.location ?? ""}
-                        onChange={(e) =>
-                          setProfile((p) => ({ ...p, location: e.target.value }))
-                        }
-                        placeholder="Warsaw, Poland (Remote)"
-                      />
-                    </Grid>
-                  </Grid>
+                      <Button
+                        variant="outlined"
+                        startIcon={<AddIcon />}
+                        onClick={handleAddPhone}
+                        sx={{ whiteSpace: "nowrap" }}
+                      >
+                        Add
+                      </Button>
+                    </Stack>
+                    {(profile.phones ?? []).length > 0 && (
+                      <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ flexWrap: "wrap", rowGap: 0.75 }}
+                      >
+                        {(profile.phones ?? []).map((phoneNum) => (
+                          <Chip
+                            key={phoneNum}
+                            size="small"
+                            icon={<PhoneIcon fontSize="small" />}
+                            label={phoneNum}
+                            onDelete={() => handleRemovePhone(phoneNum)}
+                          />
+                        ))}
+                      </Stack>
+                    )}
+                  </Stack>
+
+                  <TextField
+                    label="Location"
+                    size="small"
+                    fullWidth
+                    value={profile.location ?? ""}
+                    onChange={(e) =>
+                      setProfile((p) => ({ ...p, location: e.target.value }))
+                    }
+                    placeholder="Warsaw, Poland (Remote)"
+                  />
 
                   <TextField
                     label="Website / Portfolio"
@@ -1352,23 +1450,50 @@ export const SpaceData = () => {
         </Card>
       )}
 
-      {/* Heavy AI Profile Import / Assist Dialog */}
+      {/* AI Profile Import / Assist Dialog */}
       <Dialog
         open={assistOpen}
         onClose={() => !runningAssist && setAssistOpen(false)}
         fullWidth
         maxWidth="md"
       >
-        <DialogTitle>AI Profile Import & Style Assist (Heavy Model)</DialogTitle>
+        <DialogTitle>AI Profile Import & Style Assist</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
               Upload one or more <strong>PDF</strong>, <strong>TXT/MD</strong>,
               or <strong>ZIP</strong> archives (such as existing resumes or a
-              LinkedIn export), and/or paste career notes below. The Heavy Model
-              will extract structured experience, education, skills, projects,
-              and CV style guidance for you to review before saving.
+              LinkedIn export), and/or paste career notes below. Choose whether
+              to run parsing on your <strong>Heavy</strong> or{" "}
+              <strong>Workhorse</strong> model.
             </Typography>
+
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1.5}
+              sx={{ alignItems: { xs: "flex-start", sm: "center" } }}
+            >
+              <Typography variant="subtitle2">Model to use:</Typography>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                disabled={runningAssist}
+                value={assistModelSlot}
+                onChange={(_, val: AiSlot | null) => {
+                  if (val) setAssistModelSlot(val);
+                }}
+              >
+                <ToggleButton value="Heavy">
+                  <PsychologyIcon fontSize="small" sx={{ mr: 0.5 }} />
+                  Heavy Model (Higher Accuracy)
+                </ToggleButton>
+                <ToggleButton value="Workhorse">
+                  <BoltIcon fontSize="small" sx={{ mr: 0.5 }} />
+                  Workhorse Model (Faster)
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </Stack>
+
             {assistError && <Alert severity="error">{assistError}</Alert>}
 
             <Box
@@ -1482,11 +1607,31 @@ export const SpaceData = () => {
             onClick={() => void handleRunAiAssist()}
           >
             {runningAssist
-              ? "Analyzing with Heavy Model..."
-              : "Parse & Fill Profile"}
+              ? `Analyzing with ${assistModelSlot} Model...`
+              : `Parse & Fill (${assistModelSlot})`}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Direct AI Chat Editor Drawer */}
+      {spaceId && enableDirectAiProfileChat && (
+        <ProfileAiChatDrawer
+          open={enableDirectAiProfileChat && chatOpen}
+          onClose={() => setChatOpen(false)}
+          spaceId={spaceId}
+          draft={{
+            name,
+            fullName,
+            description,
+            contactEmail,
+            aiStyleGuidance,
+            profile,
+          }}
+          onApplyDraft={handleApplyChatDraft}
+          onSaveDraft={handleSave}
+          savingDraft={saving}
+        />
+      )}
     </Stack>
   );
 };

@@ -11,9 +11,35 @@ export type AddSpaceModRequest = {
 export type AiAssistProfileRequest = {
     rawCvText?: string | null;
     desiredStyleNotes?: string | null;
+    modelSlot?: AiSlot;
 };
 
 export type AiAssistProfileResponse = {
+    profileData?: SpaceProfileData;
+    aiStyleGuidance?: string | null;
+};
+
+export type AiChatEditProfileRequest = {
+    modelSlot?: AiSlot;
+    message?: string | null;
+    history?: Array<ProfileChatTurnDto> | null;
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
+    profileData?: SpaceProfileData;
+    aiStyleGuidance?: string | null;
+};
+
+export type AiChatEditProfileResponse = {
+    reply?: string | null;
+    didModifyData?: boolean;
+    changesSummary?: Array<string> | null;
+    modelUsed?: string | null;
+    name?: string | null;
+    fullName?: string | null;
+    description?: string | null;
+    contactEmail?: string | null;
     profileData?: SpaceProfileData;
     aiStyleGuidance?: string | null;
 };
@@ -82,6 +108,7 @@ export type AuthConfigDto = {
     enableUserLogin?: boolean;
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
+    enableDirectAiProfileChat?: boolean;
     maxProfileImportFileSizeMb?: number;
 };
 
@@ -225,6 +252,11 @@ export type ProblemDetails = {
     [key: string]: unknown;
 };
 
+export type ProfileChatTurnDto = {
+    role?: string | null;
+    content?: string | null;
+};
+
 export type ProjectItem = {
     name?: string | null;
     url?: string | null;
@@ -237,6 +269,7 @@ export type PublicSettingsResponse = {
     enableUserLogin?: boolean;
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
+    enableDirectAiProfileChat?: boolean;
     maxProfileImportFileSizeMb?: number;
 };
 
@@ -360,6 +393,7 @@ export type SpaceMemberDto = {
 export type SpaceProfileData = {
     headline?: string | null;
     phone?: string | null;
+    phones?: Array<string> | null;
     location?: string | null;
     website?: string | null;
     linkedIn?: string | null;
@@ -1761,6 +1795,7 @@ export type PostSpacesBySpaceIdAiAssistProfileFromFilesData = {
         files?: Array<Blob | File>;
         rawCvText?: string;
         desiredStyleNotes?: string;
+        modelSlot?: AiSlot;
     };
     path: {
         spaceId: string;
@@ -1794,6 +1829,41 @@ export type PostSpacesBySpaceIdAiAssistProfileFromFilesResponses = {
 };
 
 export type PostSpacesBySpaceIdAiAssistProfileFromFilesResponse = PostSpacesBySpaceIdAiAssistProfileFromFilesResponses[keyof PostSpacesBySpaceIdAiAssistProfileFromFilesResponses];
+
+export type PostSpacesBySpaceIdAiChatEditProfileData = {
+    body?: AiChatEditProfileRequest;
+    path: {
+        spaceId: string;
+    };
+    query?: never;
+    url: '/Spaces/{spaceId}/AiChatEditProfile';
+};
+
+export type PostSpacesBySpaceIdAiChatEditProfileErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetails;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PostSpacesBySpaceIdAiChatEditProfileError = PostSpacesBySpaceIdAiChatEditProfileErrors[keyof PostSpacesBySpaceIdAiChatEditProfileErrors];
+
+export type PostSpacesBySpaceIdAiChatEditProfileResponses = {
+    /**
+     * OK
+     */
+    200: AiChatEditProfileResponse;
+};
+
+export type PostSpacesBySpaceIdAiChatEditProfileResponse = PostSpacesBySpaceIdAiChatEditProfileResponses[keyof PostSpacesBySpaceIdAiChatEditProfileResponses];
 
 export type GetSpacesBySpaceIdAccessData = {
     body?: never;
