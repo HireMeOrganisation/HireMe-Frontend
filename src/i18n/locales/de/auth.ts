@@ -21,6 +21,8 @@ const auth = {
     registerPasswordHelper: "Gewünschtes Passwort eingeben",
     confirmPasswordLabel: "Passwort bestätigen",
     confirmPasswordHelper: "Passwort bestätigen",
+    inviteCodeLabel: "Einladungscode",
+    inviteCodeHelper: "Einladungscode vom Administrator eingeben",
     turnstileFailed: "Verifizierung fehlgeschlagen, bitte erneut versuchen",
     registerSubmit: "Absenden",
     registerSubmitting: "Wird gesendet…",

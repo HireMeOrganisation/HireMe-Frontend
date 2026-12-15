@@ -21,6 +21,8 @@ const auth = {
     registerPasswordHelper: "Utwórz hasło",
     confirmPasswordLabel: "Potwierdź hasło",
     confirmPasswordHelper: "Potwierdź hasło",
+    inviteCodeLabel: "Kod zaproszenia",
+    inviteCodeHelper: "Podaj kod zaproszenia otrzymany od administratora",
     turnstileFailed: "Weryfikacja nie powiodła się, spróbuj ponownie",
     registerSubmit: "Wyślij",
     registerSubmitting: "Wysyłanie…",

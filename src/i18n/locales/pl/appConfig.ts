@@ -13,6 +13,12 @@ const appConfig = {
     enableRegistration: "Włącz rejestrację nowych użytkowników",
     enablePasswordReset: "Włącz e-maile do resetu hasła",
     enableTurnstile: "Wymagaj weryfikacji Cloudflare Turnstile",
+    enableInviteOnly: "Wymagaj kodu zaproszenia przy rejestracji",
+    inviteOnlyCode: "Kod zaproszenia",
+    inviteOnlyCodeHelper:
+      "Nowi użytkownicy muszą podać ten kod przy rejestracji. Udostępniaj go tylko osobom, które chcesz zaprosić.",
+    inviteOnlyCodeMissing:
+      "Ustaw kod zaproszenia, aby nowi użytkownicy mogli się zarejestrować.",
     aiUploads: "AI i przesyłanie plików",
     enableDirectAiChat:
       "Włącz bezpośredni czat AI z profilem (Dane przestrzeni)",

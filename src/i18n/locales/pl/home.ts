@@ -64,7 +64,7 @@ const home = {
   source: {
     title: "Kod źródłowy",
     description:
-      "Oba repozytoria są publiczne na GitHubie — zawierają instrukcję wdrożenia, konfigurację poczty i dokumentację dostawców AI.",
+      "Projekt zarządzany przez <orgLink>HireMeOrganisation</orgLink>. Oba repozytoria są publiczne na GitHubie — zawierają instrukcję wdrożenia, konfigurację poczty i dokumentację dostawców AI.",
     frontend: {
       text: "Aplikacja webowa, którą właśnie widzisz.",
       stack:
@@ -76,7 +76,7 @@ const home = {
     },
   },
   footer:
-    "© {{year}} HireMe! — open source, self-hosted, generowanie CV i śledzenie aplikacji z pomocą AI.",
+    "© {{year}} HireMeOrganisation — Szukanie pracy na własnych zasadach.",
   backToTop: "Do góry ↑",
 };
 

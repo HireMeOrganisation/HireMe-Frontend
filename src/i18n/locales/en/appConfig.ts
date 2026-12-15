@@ -13,6 +13,12 @@ const appConfig = {
     enableRegistration: "Enable New User Registration",
     enablePasswordReset: "Enable Password Reset Emails",
     enableTurnstile: "Require Cloudflare Turnstile Verification",
+    enableInviteOnly: "Require Invite Code for Registration",
+    inviteOnlyCode: "Invite Code",
+    inviteOnlyCodeHelper:
+      "New users must enter this exact code to register. Share it only with people you want to invite.",
+    inviteOnlyCodeMissing:
+      "Set an invite code to allow registrations while invite-only mode is enabled.",
     aiUploads: "AI & Uploads",
     enableDirectAiChat: "Enable Direct AI Profile Chat (Space Data)",
     maxFileSize: "Max Profile Import File Size (MB)",

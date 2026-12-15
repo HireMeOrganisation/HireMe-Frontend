@@ -64,7 +64,7 @@ const home = {
   source: {
     title: "Source code",
     description:
-      "Both repositories are public on GitHub with setup guides, mail routing config and AI provider docs.",
+      "Managed by <orgLink>HireMeOrganisation</orgLink>. Both repositories are public on GitHub with setup guides, mail routing config and AI provider docs.",
     frontend: {
       text: "The web app you're looking at.",
       stack:
@@ -75,8 +75,7 @@ const home = {
       stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
     },
   },
-  footer:
-    "© {{year}} HireMe! — Open source, self-hosted, AI-assisted CV generation and application tracking.",
+  footer: "© {{year}} HireMeOrganisation — Job hunting on your own terms.",
   backToTop: "Back to top ↑",
 };
 

@@ -27,7 +27,7 @@
   - **All Spaces:** Browse and access every Space across the instance.
   - **Manage Users:** Create accounts, toggle Op status, ban/unban, enable/disable, force password resets, or delete users.
   - **Hangfire:** Embedded backend Hangfire dashboard iframe authenticated seamlessly via an Op HttpOnly session cookie.
-  - **App Configuration:** Toggle login, registration, password reset, Cloudflare Turnstile, Direct AI Profile Chat, configure max upload file size (`0` = unlimited), and configure/discover/test the **Heavy** and **Workhorse** AI model slots.
+  - **App Configuration:** Toggle login, registration, password reset, Cloudflare Turnstile, invite-only registration (with a shared invite code), Direct AI Profile Chat, configure max upload file size (`0` = unlimited), and configure/discover/test the **Heavy** and **Workhorse** AI model slots.
 - **Theme & Account Settings:**
   - Light and Dark color schemes (`src/themes.ts`), avatar cropping (`react-avatar-editor`), password changes, and password recovery flow.
   - **Multilingual UI** in English, German and Polish with a persistent language switcher in the top app bar.
@@ -139,7 +139,7 @@ npm run scaffold
 | Route | Access | Description |
 | --- | --- | --- |
 | `/` | Public | Landing page |
-| `/login` | Unauthenticated | Login & registration (with optional Turnstile) |
+| `/login` | Unauthenticated | Login & registration (with optional Turnstile and invite-only code) |
 | `/reset-password` | Unauthenticated | Password reset request & confirmation |
 | `/settings` | Authenticated | Profile settings, avatar cropper, password change |
 | `/dashboard/my-spaces` | Authenticated | Spaces the current user owns or moderates |

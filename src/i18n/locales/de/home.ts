@@ -64,7 +64,7 @@ const home = {
   source: {
     title: "Quellcode",
     description:
-      "Beide Repositories sind öffentlich auf GitHub – mit Einrichtungsanleitungen, Mail-Routing-Konfiguration und KI-Provider-Dokumentation.",
+      "Verwaltet von <orgLink>HireMeOrganisation</orgLink>. Beide Repositories sind öffentlich auf GitHub – mit Einrichtungsanleitungen, Mail-Routing-Konfiguration und KI-Provider-Dokumentation.",
     frontend: {
       text: "Die Web-App, die du gerade siehst.",
       stack:
@@ -76,7 +76,7 @@ const home = {
     },
   },
   footer:
-    "© {{year}} HireMe! — Open Source, selbst gehostet, KI-gestützte Lebenslauf-Erstellung und Bewerbungsverfolgung.",
+    "© {{year}} HireMeOrganisation — Jobsuche zu deinen eigenen Bedingungen.",
   backToTop: "Nach oben ↑",
 };
 

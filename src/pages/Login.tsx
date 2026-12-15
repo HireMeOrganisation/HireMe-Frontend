@@ -38,6 +38,7 @@ type RegisterErrors = Partial<
     | "email"
     | "password"
     | "confirmPassword"
+    | "inviteCode"
     | "turnstile"
     | "form",
     string
@@ -56,11 +57,13 @@ export const Login = () => {
     enableTurnstile,
     enableUserLogin,
     enableUserRegistration,
+    enableInviteOnly,
   ] = usePageStoreShallow((state) => [
     state.enablePasswordReset,
     state.enableTurnstile,
     state.enableUserLogin,
     state.enableUserRegistration,
+    state.enableInviteOnly,
   ]);
 
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "";
@@ -82,6 +85,7 @@ export const Login = () => {
     email: "",
     password: "",
     confirmPassword: "",
+    inviteCode: "",
   });
   const [turnstileToken, setTurnstileToken] = useState("");
   const [registerErrors, setRegisterErrors] = useState<RegisterErrors>({});
@@ -131,6 +135,9 @@ export const Login = () => {
     if (registerData.confirmPassword !== registerData.password) {
       errors.confirmPassword = t("common.validation.passwordMismatch");
     }
+    if (enableInviteOnly && !registerData.inviteCode.trim()) {
+      errors.inviteCode = t("common.validation.inviteCodeRequired");
+    }
     if (enableTurnstile && !turnstileToken) {
       errors.turnstile = t("common.validation.turnstileRequired");
     }
@@ -176,6 +183,9 @@ export const Login = () => {
           username: registerData.username.trim(),
           email: registerData.email.trim(),
           password: registerData.password,
+          inviteCode: enableInviteOnly
+            ? registerData.inviteCode.trim()
+            : undefined,
           turnstileToken: enableTurnstile ? turnstileToken : undefined,
         },
       });
@@ -503,6 +513,35 @@ export const Login = () => {
                       t("auth.login.confirmPasswordHelper")}
                   </FormHelperText>
                 </FormControl>
+
+                {enableInviteOnly && (
+                  <FormControl error={Boolean(registerErrors.inviteCode)}>
+                    <InputLabel htmlFor="register-invite-code">
+                      {t("auth.login.inviteCodeLabel")}
+                    </InputLabel>
+                    <Input
+                      id="register-invite-code"
+                      type="text"
+                      autoComplete="off"
+                      value={registerData.inviteCode}
+                      onChange={(e) => {
+                        setRegisterData((p) => ({
+                          ...p,
+                          inviteCode: e.target.value,
+                        }));
+                        setRegisterErrors((p) => ({
+                          ...p,
+                          inviteCode: undefined,
+                        }));
+                      }}
+                      aria-describedby="register-invite-code-helper-text"
+                    />
+                    <FormHelperText id="register-invite-code-helper-text">
+                      {registerErrors.inviteCode ??
+                        t("auth.login.inviteCodeHelper")}
+                    </FormHelperText>
+                  </FormControl>
+                )}
 
                 <FormControl
                   error={Boolean(registerErrors.turnstile)}

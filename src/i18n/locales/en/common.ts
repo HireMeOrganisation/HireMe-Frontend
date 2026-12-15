@@ -80,6 +80,7 @@ const common = {
     tokenRequired: "Reset token is required",
     identifierRequired: "Email or username is required",
     turnstileRequired: "Please complete the verification challenge",
+    inviteCodeRequired: "Invite code is required",
   },
   feedback: {
     genericError: "Something went wrong. Please try again.",

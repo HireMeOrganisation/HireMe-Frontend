@@ -13,6 +13,12 @@ const appConfig = {
     enableRegistration: "Registrierung neuer Benutzer aktivieren",
     enablePasswordReset: "E-Mails zum Zurücksetzen des Passworts aktivieren",
     enableTurnstile: "Cloudflare-Turnstile-Prüfung verlangen",
+    enableInviteOnly: "Einladungscode bei der Registrierung verlangen",
+    inviteOnlyCode: "Einladungscode",
+    inviteOnlyCodeHelper:
+      "Neue Benutzer müssen bei der Registrierung genau diesen Code eingeben. Teile ihn nur mit Personen, die du einladen möchtest.",
+    inviteOnlyCodeMissing:
+      "Lege einen Einladungscode fest, damit Registrierungen bei aktiver Einladungspflicht möglich sind.",
     aiUploads: "KI & Uploads",
     enableDirectAiChat: "Direkten KI-Profilchat aktivieren (Space-Daten)",
     maxFileSize: "Max. Dateigröße für Profilimport (MB)",

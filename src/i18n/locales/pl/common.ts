@@ -80,6 +80,7 @@ const common = {
     tokenRequired: "Token resetowania jest wymagany",
     identifierRequired: "Podaj adres e-mail lub nazwę użytkownika",
     turnstileRequired: "Ukończ weryfikację bezpieczeństwa",
+    inviteCodeRequired: "Kod zaproszenia jest wymagany",
   },
   feedback: {
     genericError: "Coś poszło nie tak. Spróbuj ponownie.",

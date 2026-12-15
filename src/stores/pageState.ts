@@ -11,6 +11,7 @@ type PageState = {
   enableTurnstile: boolean;
   enablePasswordReset: boolean;
   enableDirectAiProfileChat: boolean;
+  enableInviteOnly: boolean;
   maxProfileImportFileSizeMb: number;
   fetchPublicSettings: () => Promise<void>;
 };
@@ -32,6 +33,7 @@ export const usePageStore = create<PageState>((set) => ({
   enableTurnstile: false,
   enablePasswordReset: false,
   enableDirectAiProfileChat: false,
+  enableInviteOnly: false,
   maxProfileImportFileSizeMb: 25,
   fetchPublicSettings: async () => {
     const { data } = await getAuthGetPublicSettings();
@@ -42,6 +44,7 @@ export const usePageStore = create<PageState>((set) => ({
         enableTurnstile: Boolean(data.enableTurnstile),
         enablePasswordReset: Boolean(data.enablePasswordReset),
         enableDirectAiProfileChat: Boolean(data.enableDirectAiProfileChat),
+        enableInviteOnly: Boolean(data.enableInviteOnly),
         maxProfileImportFileSizeMb: data.maxProfileImportFileSizeMb ?? 25,
       });
     }

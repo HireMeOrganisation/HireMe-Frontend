@@ -5,7 +5,7 @@ import cvPipelineImg from "../assets/showcase-cv-pipeline.jpg";
 import cvTrackerImg from "../assets/showcase-cv-tracker.jpg";
 import spacesMailboxImg from "../assets/showcase-spaces-mailbox.jpg";
 import useUserStoreShallow from "../stores/userState.ts";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
 // In the order you use them: profile, then job, then CV.
 const STEPS = [
@@ -63,18 +63,21 @@ const MONO =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 const CURRENT_YEAR = new Date().getFullYear();
 
+const ORG_NAME = "HireMeOrganisation";
+const ORG_URL = `https://github.com/${ORG_NAME}`;
+
 const REPOS = [
   {
-    owner: "SneakyAnimeow",
+    owner: ORG_NAME,
     name: "HireMe-Frontend",
-    url: "https://github.com/SneakyAnimeow/HireMe-Frontend",
+    url: `${ORG_URL}/HireMe-Frontend`,
     textKey: "home.source.frontend.text",
     stackKey: "home.source.frontend.stack",
   },
   {
-    owner: "SneakyAnimeow",
+    owner: ORG_NAME,
     name: "HireMe-Backend",
-    url: "https://github.com/SneakyAnimeow/HireMe-Backend",
+    url: `${ORG_URL}/HireMe-Backend`,
     textKey: "home.source.backend.text",
     stackKey: "home.source.backend.stack",
   },
@@ -248,7 +251,21 @@ export const Home = () => {
             {t("home.source.title")}
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 2, lineHeight: 1.7 }}>
-            {t("home.source.description")}
+            <Trans
+              i18nKey="home.source.description"
+              components={{
+                orgLink: (
+                  <Link
+                    href={ORG_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    color="text.primary"
+                    underline="hover"
+                    sx={{ fontWeight: 600 }}
+                  />
+                ),
+              }}
+            />
           </Typography>
         </Box>
 

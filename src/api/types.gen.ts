@@ -124,6 +124,8 @@ export type AuthConfigDto = {
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
     enableDirectAiProfileChat?: boolean;
+    enableInviteOnly?: boolean;
+    inviteOnlyCode?: string | null;
     maxProfileImportFileSizeMb?: number;
 };
 
@@ -290,6 +292,7 @@ export type PublicSettingsResponse = {
     enableTurnstile?: boolean;
     enablePasswordReset?: boolean;
     enableDirectAiProfileChat?: boolean;
+    enableInviteOnly?: boolean;
     maxProfileImportFileSizeMb?: number;
 };
 
@@ -298,6 +301,7 @@ export type RegisterRequest = {
     email?: string | null;
     password?: string | null;
     turnstileToken?: string | null;
+    inviteCode?: string | null;
 };
 
 export type RequestPasswordResetRequest = {

@@ -44,6 +44,8 @@ export const AppConfiguration = () => {
   const [enableLogin, setEnableLogin] = useState<boolean>(true);
   const [enableTurnstile, setEnableTurnstile] = useState<boolean>(true);
   const [enablePasswordReset, setEnablePasswordReset] = useState<boolean>(true);
+  const [enableInviteOnly, setEnableInviteOnly] = useState<boolean>(false);
+  const [inviteOnlyCode, setInviteOnlyCode] = useState<string>("");
   const [enableDirectAiProfileChat, setEnableDirectAiProfileChat] =
     useState<boolean>(true);
   const [maxProfileImportFileSizeMb, setMaxProfileImportFileSizeMb] =
@@ -71,6 +73,8 @@ export const AppConfiguration = () => {
       setEnableLogin(Boolean(data.auth?.enableUserLogin));
       setEnableTurnstile(Boolean(data.auth?.enableTurnstile));
       setEnablePasswordReset(Boolean(data.auth?.enablePasswordReset));
+      setEnableInviteOnly(Boolean(data.auth?.enableInviteOnly));
+      setInviteOnlyCode(data.auth?.inviteOnlyCode ?? "");
       setEnableDirectAiProfileChat(
         Boolean(data.auth?.enableDirectAiProfileChat),
       );
@@ -94,6 +98,8 @@ export const AppConfiguration = () => {
           enableUserLogin: enableLogin,
           enableTurnstile,
           enablePasswordReset,
+          enableInviteOnly,
+          inviteOnlyCode: inviteOnlyCode.trim(),
           enableDirectAiProfileChat,
           maxProfileImportFileSizeMb,
         },
@@ -110,6 +116,8 @@ export const AppConfiguration = () => {
       setEnableDirectAiProfileChat(
         Boolean(data.enableDirectAiProfileChat ?? enableDirectAiProfileChat),
       );
+      setEnableInviteOnly(Boolean(data.enableInviteOnly ?? enableInviteOnly));
+      setInviteOnlyCode(data.inviteOnlyCode ?? inviteOnlyCode);
       setMaxProfileImportFileSizeMb(
         data.maxProfileImportFileSizeMb ?? maxProfileImportFileSizeMb,
       );
@@ -210,6 +218,35 @@ export const AppConfiguration = () => {
                   />
                 }
                 label={t("appConfig.general.enableTurnstile")}
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={enableInviteOnly}
+                    onChange={(e) => setEnableInviteOnly(e.target.checked)}
+                  />
+                }
+                label={t("appConfig.general.enableInviteOnly")}
+              />
+
+              <TextField
+                label={t("appConfig.general.inviteOnlyCode")}
+                size="small"
+                fullWidth
+                value={inviteOnlyCode}
+                onChange={(e) => setInviteOnlyCode(e.target.value)}
+                error={enableInviteOnly && !inviteOnlyCode.trim()}
+                slotProps={{
+                  htmlInput: {
+                    autoComplete: "off",
+                    spellCheck: false,
+                  },
+                }}
+                helperText={
+                  enableInviteOnly && !inviteOnlyCode.trim()
+                    ? t("appConfig.general.inviteOnlyCodeMissing")
+                    : t("appConfig.general.inviteOnlyCodeHelper")
+                }
               />
 
               <Divider />
