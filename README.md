@@ -1,5 +1,7 @@
 # HireMe! — Frontend Web App
 
+SPDX-License-Identifier: AGPL-3.0-only
+
 <p align="left">
   <img src="src/assets/logo.png" alt="HireMe! app icon" width="160">
 </p>
@@ -202,3 +204,9 @@ hire-me/
 - **React 19 ESLint Rules:** Avoid synchronous `setState` inside `useEffect` (`react-hooks/set-state-in-effect` — use async IIFEs with a `cancelled` flag) and avoid mutating refs during render (`react-hooks/refs`).
 - **Generated API Client:** Do not hand-edit files in `src/api/`; regenerate them with `npm run scaffold`.
 - **Translations:** Never hardcode user-visible text. Add a key to the matching module in `src/i18n/locales/en/`, mirror it in `de` and `pl`, then use `t("namespace.key")`. English keys are type-checked, and `tsc` fails if `de` or `pl` is missing a key.
+
+---
+
+## License
+
+HireMe! Frontend is licensed under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`). See [LICENSE](LICENSE) for the full license, [LICENSING.md](LICENSING.md) for the license-change policy and commit history, and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party components.
