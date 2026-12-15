@@ -75,6 +75,17 @@ const home = {
       stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
     },
   },
+  license: {
+    title: "Licencja",
+    description:
+      "HireMe! jest wolnym oprogramowaniem. Możesz je uruchamiać, analizować i ulepszać. Jeśli udostępniasz zmodyfikowaną wersję innym przez sieć, musisz opublikować swoje zmiany na tej samej licencji.",
+    name: "GNU Affero General Public License v3.0",
+    summary:
+      "Pełny tekst licencji znajduje się w pliku LICENSE w obu repozytoriach.",
+    copyright: "Copyright © {{year}} HireMeOrganisation",
+    read: "Przeczytaj licencję",
+    viewFile: "Zobacz LICENSE",
+  },
   footer:
     "© {{year}} HireMeOrganisation — Szukanie pracy na własnych zasadach.",
   backToTop: "Do góry ↑",

@@ -65,6 +65,8 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 const ORG_NAME = "HireMeOrganisation";
 const ORG_URL = `https://github.com/${ORG_NAME}`;
+const AGPL_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
+const LICENSE_URL = `${ORG_URL}/HireMe-Frontend/blob/master/LICENSE`;
 
 const REPOS = [
   {
@@ -354,6 +356,66 @@ export const Home = () => {
               </Typography>
             </Link>
           ))}
+        </Box>
+      </Box>
+
+      {/* License */}
+      <Box component="section" sx={{ ...section, ...columns }}>
+        <Box>
+          <Typography component="h2" sx={sectionTitle}>
+            {t("home.license.title")}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 2, lineHeight: 1.7 }}>
+            {t("home.license.description")}
+          </Typography>
+        </Box>
+
+        <Box
+          sx={{
+            p: 2.5,
+            border: 1,
+            borderColor: "divider",
+            borderRadius: "6px",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Typography sx={{ fontSize: "1.05rem", fontWeight: 700 }}>
+            {t("home.license.name")}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mt: 1, lineHeight: 1.65 }}
+          >
+            {t("home.license.summary")}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            {t("home.license.copyright", { year: CURRENT_YEAR })}
+          </Typography>
+          <Stack
+            direction="row"
+            spacing={2.5}
+            sx={{ mt: 2, flexWrap: "wrap", rowGap: 1 }}
+          >
+            <Link
+              href={AGPL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              underline="hover"
+              sx={{ fontWeight: 600 }}
+            >
+              {t("home.license.read")} ↗
+            </Link>
+            <Link
+              href={LICENSE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              underline="hover"
+              sx={{ fontWeight: 600 }}
+            >
+              {t("home.license.viewFile")} ↗
+            </Link>
+          </Stack>
         </Box>
       </Box>
 

@@ -75,6 +75,17 @@ const home = {
       stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
     },
   },
+  license: {
+    title: "License",
+    description:
+      "HireMe! is free software. You can run, inspect and improve it. If you offer a modified version to others over a network, you must publish your changes under the same license.",
+    name: "GNU Affero General Public License v3.0",
+    summary:
+      "The full license text is in the LICENSE file in both repositories.",
+    copyright: "Copyright © {{year}} HireMeOrganisation",
+    read: "Read the license",
+    viewFile: "View LICENSE",
+  },
   footer: "© {{year}} HireMeOrganisation — Job hunting on your own terms.",
   backToTop: "Back to top ↑",
 };
