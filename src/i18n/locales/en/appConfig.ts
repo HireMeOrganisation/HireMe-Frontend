@@ -9,6 +9,7 @@ const appConfig = {
   },
   general: {
     title: "Authentication & Access",
+    titleAppVer: `App Version`,
     enableLogin: "Enable User Login",
     enableRegistration: "Enable New User Registration",
     enablePasswordReset: "Enable Password Reset Emails",

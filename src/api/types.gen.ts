@@ -859,6 +859,22 @@ export type DeleteAdminUsersDeleteByUserIdResponses = {
     200: unknown;
 };
 
+export type GetAppGetVersionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/App/GetVersion';
+};
+
+export type GetAppGetVersionResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type GetAppGetVersionResponse = GetAppGetVersionResponses[keyof GetAppGetVersionResponses];
+
 export type PostAuthLoginData = {
     body?: LoginRequest;
     path?: never;

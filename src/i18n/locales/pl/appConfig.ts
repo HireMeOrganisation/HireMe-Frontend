@@ -9,6 +9,7 @@ const appConfig = {
   },
   general: {
     title: "Uwierzytelnianie i dostęp",
+    titleAppVer: `Wersja aplikacji`,
     enableLogin: "Włącz logowanie użytkowników",
     enableRegistration: "Włącz rejestrację nowych użytkowników",
     enablePasswordReset: "Włącz e-maile do resetu hasła",

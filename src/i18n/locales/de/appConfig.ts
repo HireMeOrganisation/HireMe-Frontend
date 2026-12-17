@@ -9,6 +9,7 @@ const appConfig = {
   },
   general: {
     title: "Authentifizierung & Zugriff",
+    titleAppVer: `App-Version`,
     enableLogin: "Benutzeranmeldung aktivieren",
     enableRegistration: "Registrierung neuer Benutzer aktivieren",
     enablePasswordReset: "E-Mails zum Zurücksetzen des Passworts aktivieren",

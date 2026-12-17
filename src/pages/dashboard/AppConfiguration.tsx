@@ -24,6 +24,7 @@ import {
   getAdminConfigGet,
   postAdminConfigUpdateAuth,
   type AppConfigurationDto,
+  getAppGetVersion,
 } from "../../api";
 import AiModelSlotCard from "../../components/AiModelSlotCard.tsx";
 import usePageStoreShallow from "../../stores/pageState.ts";
@@ -55,9 +56,19 @@ export const AppConfiguration = () => {
     severity: "success" | "error";
     message: string;
   } | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    (async () => {
+      const { data, error } = await getAppGetVersion();
+      if (cancelled) return;
+      if (error || !data) {
+        setVersion("N/A");
+        return;
+      }
+      setVersion(data);
+    })();
     (async () => {
       const { data, error } = await getAdminConfigGet();
       if (cancelled) return;
@@ -175,138 +186,166 @@ export const AppConfiguration = () => {
       {loadError && <Alert severity="error">{loadError}</Alert>}
 
       {!loading && config && tab === 0 && (
-        <Card variant="outlined" sx={{ maxWidth: 640 }}>
-          <CardContent>
-            <Stack spacing={2}>
-              <Typography variant="h6">
-                {t("appConfig.general.title")}
-              </Typography>
-              <Divider />
+        <>
+          <Grid container spacing={2}>
+            <Card variant="outlined" sx={{ maxWidth: 640, width: "100%" }}>
+              <CardContent>
+                <Stack spacing={2}>
+                  <Typography variant="h6">
+                    {t("appConfig.general.title")}
+                  </Typography>
+                  <Divider />
 
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enableLogin}
-                    onChange={(e) => setEnableLogin(e.target.checked)}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enableLogin}
+                        onChange={(e) => setEnableLogin(e.target.checked)}
+                      />
+                    }
+                    label={t("appConfig.general.enableLogin")}
                   />
-                }
-                label={t("appConfig.general.enableLogin")}
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enableRegistration}
-                    onChange={(e) => setEnableRegistration(e.target.checked)}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enableRegistration}
+                        onChange={(e) =>
+                          setEnableRegistration(e.target.checked)
+                        }
+                      />
+                    }
+                    label={t("appConfig.general.enableRegistration")}
                   />
-                }
-                label={t("appConfig.general.enableRegistration")}
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enablePasswordReset}
-                    onChange={(e) => setEnablePasswordReset(e.target.checked)}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enablePasswordReset}
+                        onChange={(e) =>
+                          setEnablePasswordReset(e.target.checked)
+                        }
+                      />
+                    }
+                    label={t("appConfig.general.enablePasswordReset")}
                   />
-                }
-                label={t("appConfig.general.enablePasswordReset")}
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enableTurnstile}
-                    onChange={(e) => setEnableTurnstile(e.target.checked)}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enableTurnstile}
+                        onChange={(e) => setEnableTurnstile(e.target.checked)}
+                      />
+                    }
+                    label={t("appConfig.general.enableTurnstile")}
                   />
-                }
-                label={t("appConfig.general.enableTurnstile")}
-              />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enableInviteOnly}
-                    onChange={(e) => setEnableInviteOnly(e.target.checked)}
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enableInviteOnly}
+                        onChange={(e) => setEnableInviteOnly(e.target.checked)}
+                      />
+                    }
+                    label={t("appConfig.general.enableInviteOnly")}
                   />
-                }
-                label={t("appConfig.general.enableInviteOnly")}
-              />
 
-              <TextField
-                label={t("appConfig.general.inviteOnlyCode")}
-                size="small"
-                fullWidth
-                value={inviteOnlyCode}
-                onChange={(e) => setInviteOnlyCode(e.target.value)}
-                error={enableInviteOnly && !inviteOnlyCode.trim()}
-                slotProps={{
-                  htmlInput: {
-                    autoComplete: "off",
-                    spellCheck: false,
-                  },
-                }}
-                helperText={
-                  enableInviteOnly && !inviteOnlyCode.trim()
-                    ? t("appConfig.general.inviteOnlyCodeMissing")
-                    : t("appConfig.general.inviteOnlyCodeHelper")
-                }
-              />
-
-              <Divider />
-
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                {t("appConfig.general.aiUploads")}
-              </Typography>
-
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={enableDirectAiProfileChat}
-                    onChange={(e) =>
-                      setEnableDirectAiProfileChat(e.target.checked)
+                  <TextField
+                    label={t("appConfig.general.inviteOnlyCode")}
+                    size="small"
+                    fullWidth
+                    value={inviteOnlyCode}
+                    onChange={(e) => setInviteOnlyCode(e.target.value)}
+                    error={enableInviteOnly && !inviteOnlyCode.trim()}
+                    slotProps={{
+                      htmlInput: {
+                        autoComplete: "off",
+                        spellCheck: false,
+                      },
+                    }}
+                    helperText={
+                      enableInviteOnly && !inviteOnlyCode.trim()
+                        ? t("appConfig.general.inviteOnlyCodeMissing")
+                        : t("appConfig.general.inviteOnlyCodeHelper")
                     }
                   />
-                }
-                label={t("appConfig.general.enableDirectAiChat")}
-              />
 
-              <TextField
-                label={t("appConfig.general.maxFileSize")}
-                type="number"
-                size="small"
-                fullWidth
-                value={maxProfileImportFileSizeMb}
-                onChange={(e) => {
-                  const parsed = Number(e.target.value);
-                  setMaxProfileImportFileSizeMb(
-                    Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
-                  );
-                }}
-                slotProps={{ htmlInput: { min: 0 } }}
-                helperText={t("appConfig.general.maxFileSizeHelper")}
-              />
+                  <Divider />
 
-              {authFeedback && (
-                <Alert
-                  severity={authFeedback.severity}
-                  onClose={() => setAuthFeedback(null)}
-                >
-                  {authFeedback.message}
-                </Alert>
-              )}
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    {t("appConfig.general.aiUploads")}
+                  </Typography>
 
-              <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                <Button
-                  variant="contained"
-                  onClick={handleSaveAuth}
-                  disabled={savingAuth}
-                  startIcon={
-                    savingAuth ? <CircularProgress size={16} /> : <SaveIcon />
-                  }
-                >
-                  {t("appConfig.save")}
-                </Button>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={enableDirectAiProfileChat}
+                        onChange={(e) =>
+                          setEnableDirectAiProfileChat(e.target.checked)
+                        }
+                      />
+                    }
+                    label={t("appConfig.general.enableDirectAiChat")}
+                  />
+
+                  <TextField
+                    label={t("appConfig.general.maxFileSize")}
+                    type="number"
+                    size="small"
+                    fullWidth
+                    value={maxProfileImportFileSizeMb}
+                    onChange={(e) => {
+                      const parsed = Number(e.target.value);
+                      setMaxProfileImportFileSizeMb(
+                        Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
+                      );
+                    }}
+                    slotProps={{ htmlInput: { min: 0 } }}
+                    helperText={t("appConfig.general.maxFileSizeHelper")}
+                  />
+
+                  {authFeedback && (
+                    <Alert
+                      severity={authFeedback.severity}
+                      onClose={() => setAuthFeedback(null)}
+                    >
+                      {authFeedback.message}
+                    </Alert>
+                  )}
+
+                  <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+                    <Button
+                      variant="contained"
+                      onClick={handleSaveAuth}
+                      disabled={savingAuth}
+                      startIcon={
+                        savingAuth ? (
+                          <CircularProgress size={16} />
+                        ) : (
+                          <SaveIcon />
+                        )
+                      }
+                    >
+                      {t("appConfig.save")}
+                    </Button>
+                  </Box>
+                </Stack>
+              </CardContent>
+            </Card>
+            <Card variant="outlined" sx={{ maxWidth: 640, maxHeight: 180 }}>
+              <CardContent>
+                <Stack spacing={2}>
+                  <Typography variant="h6">
+                    {t("appConfig.general.titleAppVer")}
+                  </Typography>
+                  <Divider />
+                  <Typography variant="body1">
+                    Frontend: {__APP_VERSION__ ?? "N/A"}
+                  </Typography>
+                  <Typography variant="body1">
+                    Backend: {version ?? "N/A"}
+                  </Typography>
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
+        </>
       )}
 
       {!loading && config && tab === 1 && (
