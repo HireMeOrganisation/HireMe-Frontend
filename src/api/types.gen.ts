@@ -294,6 +294,7 @@ export type PublicSettingsResponse = {
     enableDirectAiProfileChat?: boolean;
     enableInviteOnly?: boolean;
     maxProfileImportFileSizeMb?: number;
+    turnstileSiteKey?: string;
 };
 
 export type RegisterRequest = {

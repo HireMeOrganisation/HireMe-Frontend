@@ -1,3 +1,5 @@
+import { config } from "../config.ts";
+
 export const SUPPORTED_LANGUAGES = [
   { code: "en", label: "English", nativeLabel: "English" },
   { code: "de", label: "German", nativeLabel: "Deutsch" },
@@ -7,8 +9,8 @@ export const SUPPORTED_LANGUAGES = [
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]["code"];
 
 /**
- * Last-resort language when neither the visitor nor the environment picks one.
- * Also used as the i18next fallback resource language.
+ * Last-resort language when neither the visitor nor the instance configuration
+ * picks one. Also used as the i18next fallback resource language.
  */
 export const FALLBACK_LANGUAGE: SupportedLanguage = "en";
 export const LANGUAGE_STORAGE_KEY = "hireme.language";
@@ -31,16 +33,18 @@ export const toSupportedLanguage = (
 };
 
 /**
- * Instance-wide default from `VITE_DEFAULT_LANGUAGE`. When set, it wins over
+ * Instance-wide default from runtime config (`defaultLanguage` in `/config.js`,
+ * with `VITE_DEFAULT_LANGUAGE` as a local-dev fallback). When set, it wins over
  * the browser language for first-time visitors (a stored user choice still
  * wins over everything). Leave it empty to auto-detect from the browser.
  */
 export const getConfiguredDefaultLanguage = (): SupportedLanguage | null => {
-  const raw = import.meta.env.VITE_DEFAULT_LANGUAGE;
+  const raw = config.defaultLanguage;
   const parsed = toSupportedLanguage(raw);
   if (raw?.trim() && !parsed && import.meta.env.DEV) {
     console.warn(
-      `[i18n] Unsupported VITE_DEFAULT_LANGUAGE "${raw}". ` +
+      `[i18n] Unsupported default language "${raw}" ` +
+        `(set via /config.js or VITE_DEFAULT_LANGUAGE). ` +
         `Use ${SUPPORTED_LANGUAGES.map((language) => language.code).join(", ")} ` +
         `or leave it empty to detect the browser language.`,
     );
@@ -75,8 +79,9 @@ export const setStoredLanguage = (language: SupportedLanguage): void => {
 };
 
 /**
- * Resolution order: persisted user choice → `VITE_DEFAULT_LANGUAGE` →
- * browser languages → English.
+ * Resolution order: persisted user choice → configured default language
+ * (`defaultLanguage` from `/config.js`, or `VITE_DEFAULT_LANGUAGE` in local
+ * dev) → browser languages → English.
  */
 export const detectLanguage = (): SupportedLanguage => {
   const stored = getStoredLanguage();

@@ -12,9 +12,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { BrowserRouter } from "react-router";
 import { client } from "./api/client.gen.ts";
+import { config } from "./config.ts";
 
 client.setConfig({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:5176",
+  baseURL: config.apiUrl,
 });
 
 client.instance.interceptors.request.use((config) => {

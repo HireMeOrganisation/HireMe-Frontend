@@ -47,9 +47,10 @@ import {
   type ProblemDetails,
   type UserDto,
 } from "../../api";
+import { config } from "../../config.ts";
 import useUserStoreShallow from "../../stores/userState.ts";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5176";
+const API_URL = config.apiUrl;
 
 const getErrorDetail = (error: unknown, fallback: string): string => {
   if (error && typeof error === "object" && "detail" in error) {

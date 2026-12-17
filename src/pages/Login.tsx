@@ -29,6 +29,7 @@ import {
 } from "../api";
 import useUserStoreShallow from "../stores/userState.ts";
 import usePageStoreShallow from "../stores/pageState.ts";
+import { config } from "../config.ts";
 import { useTranslation } from "react-i18next";
 
 type LoginErrors = Partial<Record<"email" | "password" | "form", string>>;
@@ -58,15 +59,20 @@ export const Login = () => {
     enableUserLogin,
     enableUserRegistration,
     enableInviteOnly,
+    publicTurnstileSiteKey,
   ] = usePageStoreShallow((state) => [
     state.enablePasswordReset,
     state.enableTurnstile,
     state.enableUserLogin,
     state.enableUserRegistration,
     state.enableInviteOnly,
+    state.turnstileSiteKey,
   ]);
 
-  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "";
+  // The backend's public settings are the source of truth for the Turnstile
+  // site key; `config.turnstileSiteKey` is only a local-dev fallback (it is
+  // empty in production builds).
+  const turnstileSiteKey = publicTurnstileSiteKey || config.turnstileSiteKey;
   const turnstileRef = useRef<TurnstileInstance | null>(null);
   const { login } = useUserStoreShallow((state) => ({
     login: state.login,
