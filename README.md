@@ -6,6 +6,8 @@
 
 **HireMe!** is a self-hosted CV application automation platform. This repository contains the **React 19 + TypeScript + Vite + Material UI v9** single-page application that communicates with the HireMe! Backend API.
 
+**HireMe! Mobile** is a dedicated iOS and Android app built as an installable Progressive Web App. Open it at [mobile.hireme.anims.club](https://mobile.hireme.anims.club) — no app store needed — and find its source in [HireMeOrganisation/HireMe-Mobile](https://github.com/HireMeOrganisation/HireMe-Mobile).
+
 ---
 
 ## Features
@@ -31,6 +33,17 @@
 - **Theme & Account Settings:**
   - Light and Dark color schemes (`src/themes.ts`), avatar cropping (`react-avatar-editor`), password changes, and password recovery flow.
   - **Multilingual UI** in English, German and Polish with a persistent language switcher in the top app bar.
+
+---
+
+## Mobile App (HireMe! Mobile)
+
+**HireMe! Mobile** is a separate, dedicated app for iOS and Android, built as an installable Progressive Web App (PWA) that connects to your own HireMe! server.
+
+- **Open the app:** [mobile.hireme.anims.club](https://mobile.hireme.anims.club)
+- **Source code:** [HireMeOrganisation/HireMe-Mobile](https://github.com/HireMeOrganisation/HireMe-Mobile) (`React 19 · TypeScript · Vite · Material UI 9 · vite-plugin-pwa`)
+- **Install:** No app store needed. Open the app in Safari or Chrome and add it to your Home Screen (iOS: Share → Add to Home Screen; Android Chrome: Install app). On first launch, enter your server URL (for example `https://hireme.anims.club` or your own instance).
+- **What's inside:** Quick Capture on the go (link, screenshot, photo or PDF, plus the Android share sheet from LinkedIn and Indeed), the CV tracker, tailored CVs with preview/share/PDF, the Space mailbox, the profile editor with AI chat, English/German/Polish UI, and an offline app shell.
 
 ---
 

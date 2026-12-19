@@ -61,10 +61,33 @@ const home = {
       text: "Discover and test models, switch between them, set upload limits and turn profile chat on or off.",
     },
   },
+  mobile: {
+    openApp: "Open mobile app",
+    title: "HireMe! in your pocket",
+    description:
+      "HireMe! Mobile is a dedicated app for iOS and Android, built as an installable Progressive Web App. It connects to your own HireMe! server and puts job capture, CVs and your mailbox on your phone.",
+    installHint:
+      "No app store needed: open the app in Safari or Chrome and add it to your Home Screen. On first launch, enter your server URL (for example https://hireme.anims.club or your own instance).",
+    viewSource: "View mobile source on GitHub",
+    highlights: {
+      quickCapture: {
+        term: "Quick Capture on the go",
+        text: "Add a job from a link, screenshot, photo or PDF, or share it straight from LinkedIn or Indeed on Android.",
+      },
+      parity: {
+        term: "The full workflow",
+        text: "CV tracker, tailored CVs with PDF share, Space mailbox, profile editor and AI chat are all there.",
+      },
+      install: {
+        term: "No app store",
+        text: "Installable PWA with an offline app shell and English, German and Polish UI.",
+      },
+    },
+  },
   source: {
     title: "Source code",
     description:
-      "Managed by <orgLink>HireMeOrganisation</orgLink>. Both repositories are public on GitHub with setup guides, mail routing config and AI provider docs.",
+      "Managed by <orgLink>HireMeOrganisation</orgLink>. All three repositories are public on GitHub with setup guides, mail routing config and AI provider docs.",
     frontend: {
       text: "The web app you're looking at.",
       stack:
@@ -74,6 +97,10 @@ const home = {
       text: "The API and background workers.",
       stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
     },
+    mobile: {
+      text: "The dedicated iOS and Android app.",
+      stack: "React 19 · TypeScript · Vite · Material UI 9 · vite-plugin-pwa",
+    },
   },
   license: {
     title: "License",
@@ -81,7 +108,7 @@ const home = {
       "HireMe! is free software. You can run, inspect and improve it. If you offer a modified version to others over a network, you must publish your changes under the same license.",
     name: "GNU Affero General Public License v3.0",
     summary:
-      "The full license text is in the LICENSE file in both repositories.",
+      "The full license text is in the LICENSE file in all three repositories.",
     copyright: "Copyright © {{year}} HireMeOrganisation",
     read: "Read the license",
     viewFile: "View LICENSE",

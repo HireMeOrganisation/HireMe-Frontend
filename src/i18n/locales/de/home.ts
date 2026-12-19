@@ -61,10 +61,33 @@ const home = {
       text: "Modelle entdecken und testen, wechseln, Upload-Limits festlegen und den Profil-Chat ein- oder ausschalten.",
     },
   },
+  mobile: {
+    openApp: "Mobile-App öffnen",
+    title: "HireMe! für die Hosentasche",
+    description:
+      "HireMe! Mobile ist eine eigene App für iOS und Android, gebaut als installierbare Progressive Web App. Sie verbindet sich mit deinem eigenen HireMe!-Server und bringt Stellenerfassung, Lebensläufe und dein Postfach aufs Handy.",
+    installHint:
+      "Kein App Store nötig: Öffne die App in Safari oder Chrome und füge sie zum Home-Bildschirm hinzu. Beim ersten Start gibst du deine Server-URL ein (zum Beispiel https://hireme.anims.club oder deine eigene Instanz).",
+    viewSource: "Quellcode auf GitHub ansehen",
+    highlights: {
+      quickCapture: {
+        term: "Quick Capture unterwegs",
+        text: "Erfasse eine Stelle per Link, Screenshot, Foto oder PDF oder teile sie auf Android direkt aus LinkedIn oder Indeed.",
+      },
+      parity: {
+        term: "Der komplette Workflow",
+        text: "Bewerbungs-Tracker, maßgeschneiderte Lebensläufe mit PDF-Teilen, Space-Postfach, Profil-Editor und KI-Chat sind alle dabei.",
+      },
+      install: {
+        term: "Kein App Store",
+        text: "Installierbare PWA mit Offline-App-Shell und Oberfläche auf Englisch, Deutsch und Polnisch.",
+      },
+    },
+  },
   source: {
     title: "Quellcode",
     description:
-      "Verwaltet von <orgLink>HireMeOrganisation</orgLink>. Beide Repositories sind öffentlich auf GitHub – mit Einrichtungsanleitungen, Mail-Routing-Konfiguration und KI-Provider-Dokumentation.",
+      "Verwaltet von <orgLink>HireMeOrganisation</orgLink>. Alle drei Repositories sind öffentlich auf GitHub – mit Einrichtungsanleitungen, Mail-Routing-Konfiguration und KI-Provider-Dokumentation.",
     frontend: {
       text: "Die Web-App, die du gerade siehst.",
       stack:
@@ -74,6 +97,10 @@ const home = {
       text: "Die API und die Hintergrund-Worker.",
       stack: ".NET 10 · PostgreSQL · Hangfire · Playwright · MailKit",
     },
+    mobile: {
+      text: "Die eigene App für iOS und Android.",
+      stack: "React 19 · TypeScript · Vite · Material UI 9 · vite-plugin-pwa",
+    },
   },
   license: {
     title: "Lizenz",
@@ -81,7 +108,7 @@ const home = {
       "HireMe! ist freie Software. Du kannst sie betreiben, einsehen und verbessern. Wenn du eine veränderte Version anderen über ein Netzwerk anbietest, musst du deine Änderungen unter derselben Lizenz veröffentlichen.",
     name: "GNU Affero General Public License v3.0",
     summary:
-      "Der vollständige Lizenztext steht in der Datei LICENSE in beiden Repositories.",
+      "Der vollständige Lizenztext steht in der Datei LICENSE in allen drei Repositories.",
     copyright: "Copyright © {{year}} HireMeOrganisation",
     read: "Lizenz lesen",
     viewFile: "LICENSE ansehen",

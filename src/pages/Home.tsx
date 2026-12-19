@@ -1,5 +1,10 @@
 import { Box, Button, Link, Stack, Typography } from "@mui/material";
+import BoltIcon from "@mui/icons-material/Bolt";
 import GitHubIcon from "@mui/icons-material/GitHub";
+import InstallMobileIcon from "@mui/icons-material/InstallMobile";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
+import WorkHistoryIcon from "@mui/icons-material/WorkHistory";
 import { Link as RouterLink } from "react-router";
 import cvPipelineImg from "../assets/showcase-cv-pipeline.jpg";
 import cvTrackerImg from "../assets/showcase-cv-tracker.jpg";
@@ -59,12 +64,32 @@ const DETAILS = [
   },
 ] as const;
 
+const MOBILE_HIGHLIGHTS = [
+  {
+    icon: BoltIcon,
+    termKey: "home.mobile.highlights.quickCapture.term",
+    textKey: "home.mobile.highlights.quickCapture.text",
+  },
+  {
+    icon: WorkHistoryIcon,
+    termKey: "home.mobile.highlights.parity.term",
+    textKey: "home.mobile.highlights.parity.text",
+  },
+  {
+    icon: InstallMobileIcon,
+    termKey: "home.mobile.highlights.install.term",
+    textKey: "home.mobile.highlights.install.text",
+  },
+] as const;
+
 const MONO =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 const CURRENT_YEAR = new Date().getFullYear();
 
 const ORG_NAME = "HireMeOrganisation";
 const ORG_URL = `https://github.com/${ORG_NAME}`;
+const MOBILE_APP_URL = "https://mobile.hireme.anims.club";
+const MOBILE_REPO_URL = `${ORG_URL}/HireMe-Mobile`;
 const AGPL_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 const LICENSE_URL = `${ORG_URL}/HireMe-Frontend/blob/master/LICENSE`;
 
@@ -82,6 +107,13 @@ const REPOS = [
     url: `${ORG_URL}/HireMe-Backend`,
     textKey: "home.source.backend.text",
     stackKey: "home.source.backend.stack",
+  },
+  {
+    owner: ORG_NAME,
+    name: "HireMe-Mobile",
+    url: MOBILE_REPO_URL,
+    textKey: "home.source.mobile.text",
+    stackKey: "home.source.mobile.stack",
   },
 ] as const;
 
@@ -154,18 +186,36 @@ export const Home = () => {
           <Typography color="text.secondary" sx={{ mt: 1.5, lineHeight: 1.6 }}>
             {t("home.hero.selfHosted")}
           </Typography>
-          <Button
-            component={RouterLink}
-            to={isLoggedIn ? "/dashboard" : "/login"}
-            variant="contained"
-            size="large"
-            disableElevation
-            sx={{ mt: 3, px: 4, fontWeight: 700, textTransform: "none" }}
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ mt: 3, flexWrap: "wrap", rowGap: 1.5 }}
           >
-            {isLoggedIn
-              ? t("home.hero.openDashboard")
-              : t("home.hero.getStarted")}
-          </Button>
+            <Button
+              component={RouterLink}
+              to={isLoggedIn ? "/dashboard" : "/login"}
+              variant="contained"
+              size="large"
+              disableElevation
+              sx={{ px: 4, fontWeight: 700, textTransform: "none" }}
+            >
+              {isLoggedIn
+                ? t("home.hero.openDashboard")
+                : t("home.hero.getStarted")}
+            </Button>
+            <Button
+              component="a"
+              href={MOBILE_APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outlined"
+              size="large"
+              startIcon={<PhoneAndroidIcon />}
+              sx={{ px: 3, fontWeight: 700, textTransform: "none" }}
+            >
+              {t("home.mobile.openApp")}
+            </Button>
+          </Stack>
         </Box>
       </Box>
 
@@ -246,6 +296,174 @@ export const Home = () => {
         </Box>
       </Box>
 
+      {/* Mobile app */}
+      <Box component="section" sx={section}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              md: "minmax(0, 7fr) minmax(0, 5fr)",
+            },
+            columnGap: 7,
+            rowGap: 3,
+          }}
+        >
+          <Box>
+            <Box
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 44,
+                height: 44,
+                mb: 2,
+                borderRadius: "10px",
+                bgcolor: "primary.main",
+                color: "primary.contrastText",
+              }}
+            >
+              <PhoneAndroidIcon />
+            </Box>
+            <Typography component="h2" sx={sectionTitle}>
+              {t("home.mobile.title")}
+            </Typography>
+            <Typography color="text.secondary" sx={{ mt: 2, lineHeight: 1.7 }}>
+              {t("home.mobile.description")}
+            </Typography>
+          </Box>
+
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+            }}
+          >
+            <Box
+              sx={{
+                p: 2,
+                pl: 2.25,
+                border: 1,
+                borderColor: "divider",
+                borderLeft: 3,
+                borderLeftColor: "secondary.main",
+                borderRadius: "6px",
+                bgcolor: "background.paper",
+              }}
+            >
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ lineHeight: 1.65 }}
+              >
+                {t("home.mobile.installHint")}
+              </Typography>
+            </Box>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{
+                mt: 2.5,
+                flexWrap: "wrap",
+                rowGap: 1.5,
+                alignItems: "center",
+              }}
+            >
+              <Button
+                component="a"
+                href={MOBILE_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="contained"
+                size="large"
+                disableElevation
+                startIcon={<PhoneAndroidIcon />}
+                endIcon={<OpenInNewIcon />}
+                sx={{ px: 3, fontWeight: 700, textTransform: "none" }}
+              >
+                {t("home.mobile.openApp")}
+              </Button>
+              <Link
+                href={MOBILE_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                underline="hover"
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                  fontWeight: 600,
+                  fontSize: "0.95rem",
+                }}
+              >
+                <GitHubIcon sx={{ fontSize: 18 }} />
+                {t("home.mobile.viewSource")} ↗
+              </Link>
+            </Stack>
+          </Box>
+        </Box>
+
+        <Box
+          component="dl"
+          sx={{
+            m: 0,
+            mt: 4,
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              md: "repeat(3, minmax(0, 1fr))",
+            },
+            gap: 2.5,
+          }}
+        >
+          {MOBILE_HIGHLIGHTS.map(({ icon: Icon, termKey, textKey }) => (
+            <Box
+              key={termKey}
+              sx={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 2,
+                p: 2.5,
+                border: 1,
+                borderColor: "divider",
+                borderRadius: "6px",
+                bgcolor: "background.paper",
+              }}
+            >
+              <Box
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  width: 38,
+                  height: 38,
+                  borderRadius: "8px",
+                  bgcolor: "primary.main",
+                  color: "primary.contrastText",
+                }}
+              >
+                <Icon sx={{ fontSize: 20 }} />
+              </Box>
+              <Box>
+                <Typography component="dt" sx={{ fontWeight: 700 }}>
+                  {t(termKey)}
+                </Typography>
+                <Typography
+                  component="dd"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ m: 0, mt: 0.5, lineHeight: 1.65 }}
+                >
+                  {t(textKey)}
+                </Typography>
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+
       {/* Source */}
       <Box component="section" sx={{ ...section, ...columns }}>
         <Box>
@@ -277,11 +495,12 @@ export const Home = () => {
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
               sm: "repeat(2, minmax(0, 1fr))",
+              lg: "repeat(3, minmax(0, 1fr))",
             },
             gap: 2.5,
           }}
         >
-          {REPOS.map((repo) => (
+          {REPOS.map((repo, index) => (
             <Link
               key={repo.name}
               href={repo.url}
@@ -300,6 +519,10 @@ export const Home = () => {
                 borderRadius: "6px",
                 bgcolor: "background.paper",
                 transition: "border-color 0.15s ease",
+                gridColumn:
+                  index === REPOS.length - 1
+                    ? { xs: "auto", sm: "1 / -1", lg: "auto" }
+                    : undefined,
                 "&:hover": {
                   borderColor: "secondary.main",
                 },
