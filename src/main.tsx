@@ -14,6 +14,12 @@ import { BrowserRouter } from "react-router";
 import { client } from "./api/client.gen.ts";
 import { config } from "./config.ts";
 
+// Mutate the original Axios defaults object in place before `client.setConfig`:
+// @hey-api/client-axios's `setConfig` reassigns `client.instance.defaults` to a
+// new object, leaving Axios's internal `this.defaults.baseURL` stuck on the
+// generated Swagger URL (`http://localhost:5176`) for direct `client.instance.*` calls.
+client.instance.defaults.baseURL = config.apiUrl;
+
 client.setConfig({
   baseURL: config.apiUrl,
 });
